@@ -1,0 +1,58 @@
+{
+  "expo": {
+    "name": "Al Amroniya Medical Center",
+    "slug": "al-amroniya-medical-center",
+    "version": "4.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/amroniya.png",
+    "scheme": "amroniya",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "org.amroniya.medicalcenter",
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#155c52",
+        "foregroundImage": "./assets/images/amroniya.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "org.amroniya.medicalcenter",
+      "allowBackup": false,
+      "versionCode": 2,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/amroniya.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#155c52",
+          "image": "./assets/images/amroniya.png",
+          "imageWidth": 120
+        }
+      ],
+      "expo-secure-store",
+      "expo-sharing",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": false
+          }
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
