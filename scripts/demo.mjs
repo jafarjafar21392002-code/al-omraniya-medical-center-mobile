@@ -8,7 +8,9 @@
 // Requirements: Node.js 22+ and a running PostgreSQL (16 or 17) server.
 // Database connection comes from environment variables (defaults shown):
 //   DB_HOST=localhost DB_PORT=5432 DB_USER=postgres DB_PASSWORD= DB_NAME=amroniya_demo
-// The database must exist: createdb amroniya_demo
+// The database is created if it does not exist; an existing one is never
+// dropped or reset. If PostgreSQL asks for a password and DB_PASSWORD is not
+// set, the script asks for it (hidden) and keeps it only in memory.
 //
 // This is for demonstration with fictional data only. It runs the API in
 // development mode over plain HTTP on the local network. Do not use it for
@@ -17,6 +19,9 @@ import { spawnSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { networkInterfaces } from "node:os";
+import { createRequire } from "node:module";
+import { createSocket } from "node:dgram";
+import readline from "node:readline";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -76,14 +81,127 @@ if (
   run(npm, ["run", "build"], path.join(root, "backend"));
   run(npm, ["run", "build"], path.join(root, "web"));
 }
+// Hidden password prompt for an interactive console.
+function askHidden(question) {
+  return new Promise((resolve) => {
+    const rl = readline.createInterface({
+      input: process.stdin,
+      output: process.stdout,
+      terminal: true,
+    });
+    rl._writeToOutput = (text) => {
+      if (text.includes(question)) process.stdout.write(text);
+    };
+    rl.question(question, (answer) => {
+      rl.close();
+      process.stdout.write("\n");
+      resolve(answer);
+    });
+  });
+}
+// Connects to the server's "postgres" database, asks for the password when
+// needed, and creates the demo database only if it is missing.
+async function ensureDatabase() {
+  const { Client } = createRequire(path.join(root, "backend", "package.json"))(
+    "pg",
+  );
+  for (let attempt = 0; ; attempt++) {
+    const client = new Client({
+      host: env.DB_HOST,
+      port: Number(env.DB_PORT),
+      user: env.DB_USER,
+      password: env.DB_PASSWORD,
+      database: "postgres",
+      connectionTimeoutMillis: 5000,
+    });
+    try {
+      await client.connect();
+      const exists = await client.query(
+        "SELECT 1 FROM pg_database WHERE datname=$1",
+        [env.DB_NAME],
+      );
+      if (exists.rowCount)
+        console.log(`Database ${env.DB_NAME} exists; keeping its data.`);
+      else {
+        await client.query(
+          `CREATE DATABASE "${env.DB_NAME.replace(/"/g, '""')}"`,
+        );
+        console.log(`Created database ${env.DB_NAME}.`);
+      }
+      await client.end();
+      return;
+    } catch (error) {
+      await client.end().catch(() => {});
+      const auth =
+        ["28P01", "28000"].includes(error.code) ||
+        /password|SASL|authentication/i.test(error.message);
+      if (auth && process.stdin.isTTY && attempt < 3) {
+        if (attempt)
+          console.error("PostgreSQL rejected the password. Try again.");
+        env.DB_PASSWORD = await askHidden(
+          `PostgreSQL password for user "${env.DB_USER}" (input hidden): `,
+        );
+        continue;
+      }
+      console.error(
+        `\nCannot connect to PostgreSQL at ${env.DB_HOST}:${env.DB_PORT} as "${env.DB_USER}": ${error.message}`,
+      );
+      if (error.code === "ECONNREFUSED")
+        console.error(
+          "Is PostgreSQL installed and its Windows service (postgresql-x64-NN) running?",
+        );
+      if (auth)
+        console.error(
+          "Check the password chosen when PostgreSQL was installed.",
+        );
+      process.exit(1);
+    }
+  }
+}
+console.log("\n> Checking PostgreSQL at " + env.DB_HOST + ":" + env.DB_PORT);
+await ensureDatabase();
 console.log("\n> Preparing database " + env.DB_NAME + " on " + env.DB_HOST);
 run(process.execPath, ["backend/dist/setup.js"]);
 run(process.execPath, ["backend/dist/seed-demo.js"]);
 
-const addresses = Object.values(networkInterfaces())
-  .flat()
-  .filter((a) => a && a.family === "IPv4" && !a.internal)
-  .map((a) => a.address);
+// The address of the interface that holds the default route is the one a phone
+// on the same Wi-Fi can usually reach. A UDP "connect" sends no packets.
+const primary = await new Promise((resolve) => {
+  const socket = createSocket("udp4");
+  socket.on("error", () => resolve(null));
+  try {
+    socket.connect(53, "192.0.2.1", () => {
+      try {
+        resolve(socket.address().address);
+      } catch {
+        resolve(null);
+      }
+      socket.close();
+    });
+  } catch {
+    resolve(null);
+  }
+  setTimeout(() => resolve(null), 1000).unref();
+});
+const virtual =
+  /virtualbox|vmware|vethernet|hyper-v|wsl|docker|loopback|bluetooth|tailscale|zerotier|vpn|tap|tun/i;
+const all = Object.entries(networkInterfaces()).flatMap(([name, list]) =>
+  (list || [])
+    .filter(
+      (a) =>
+        a.family === "IPv4" && !a.internal && !a.address.startsWith("169.254."),
+    )
+    .map((a) => ({ name, address: a.address })),
+);
+const ranked = [
+  ...all.filter((a) => a.address === primary),
+  ...all.filter((a) => a.address !== primary && !virtual.test(a.name)),
+  ...all.filter((a) => a.address !== primary && virtual.test(a.name)),
+];
+const addresses = ranked.map(
+  (a, i) =>
+    `${a.address}   (${a.name}${i === 0 && a.address === primary ? ", recommended" : ""})`,
+);
 const port = env.PORT;
 console.log(`
 ==============================================================
@@ -91,7 +209,9 @@ console.log(`
 ==============================================================
  Website on this computer:  http://localhost:${port}
  Android app server address (same Wi-Fi):
-${(addresses.length ? addresses : ["<this computer's IP>"]).map((a) => `   http://${a}:${port}`).join("\n")}
+${(addresses.length ? addresses : ["<this computer's IP: run ipconfig, use the Wi-Fi IPv4 Address>"]).map((a) => `   http://${a.replace(/^(\S+)/, `$1:${port}`)}`).join("\n")}
+ If the phone cannot connect: same Wi-Fi, phone VPN off, and allow Node.js
+ on "Private" networks in Windows Firewall (see PROFESSOR_DEMO_GUIDE.md).
  Android emulator on this computer:  http://10.0.2.2:${port}
 
  Demo accounts (password for all: ${DEMO_PASSWORD})

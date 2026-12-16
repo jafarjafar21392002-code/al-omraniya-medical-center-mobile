@@ -71,8 +71,7 @@ Requirements: **Node.js 22 or 24** and **PostgreSQL 16 or 17** on one computer.
 ```bash
 git clone https://github.com/jafarjafar21392002-code/al-omraniya-medical-center-mobile.git
 cd al-omraniya-medical-center-mobile
-createdb amroniya_demo                         # once
-DB_USER=postgres DB_PASSWORD=yourpassword npm run demo
+DB_USER=postgres DB_PASSWORD=yourpassword npm run demo   # creates amroniya_demo if missing
 ```
 
 `npm run demo` installs dependencies on first run, builds the API and website, applies the
@@ -85,7 +84,9 @@ Android app server address (same Wi-Fi):  http://192.168.1.10:4000
 Android emulator on this computer:        http://10.0.2.2:4000
 ```
 
-On Windows PowerShell set the variables first: `$env:DB_USER="postgres"; $env:DB_PASSWORD="..."; npm run demo`.
+On Windows, double-click **`Start-Demo.bat`**: it checks Node.js and PostgreSQL, asks for the
+PostgreSQL password (hidden, not stored) and starts the demo. Step-by-step guide in Persian for
+running the demo on another computer: [PROFESSOR_DEMO_GUIDE.md](PROFESSOR_DEMO_GUIDE.md).
 
 ### Demo accounts (fictional)
 
