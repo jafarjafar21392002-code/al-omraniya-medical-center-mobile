@@ -53,8 +53,12 @@ function run(cmd, args, cwd = root) {
     cwd,
     env,
     stdio: "inherit",
-    shell: process.platform === "win32",
+    // Windows can only start npm.cmd through a shell (Node >= 18.20.2). Node
+    // itself runs without one, so a path such as C:\Program Files\nodejs\node.exe
+    // is not split at the space. The npm arguments are fixed and contain no spaces.
+    shell: process.platform === "win32" && cmd === npm,
   });
+  if (r.error) console.error(r.error.message);
   if (r.status !== 0) {
     console.error(`\nFailed: ${cmd} ${args.join(" ")}`);
     process.exit(r.status || 1);
