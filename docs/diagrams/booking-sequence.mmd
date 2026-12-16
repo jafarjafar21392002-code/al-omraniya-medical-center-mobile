@@ -1,0 +1,23 @@
+sequenceDiagram
+  actor Patient
+  participant Client as Web or Android
+  participant Other as Second authenticated session
+  participant API
+  participant DB as PostgreSQL
+  Patient->>Client: Select a free slot
+  alt Back
+    Client-->>Patient: Close dialog without HTTP request
+  else Save
+  Client->>API: HTTPS POST appointments slot_id
+  API->>DB: BEGIN and lock slot
+  API->>DB: Lock doctor and patient scheduling keys
+  API->>DB: Check tenant active doctor future time leave overlap
+  API->>DB: INSERT appointment protected by unique active booking index
+  API->>DB: INSERT patient and doctor notifications and audit
+  API->>DB: COMMIT
+  API-->>Client: 201 confirmation
+  Client-->>Patient: Show appointment
+  end
+  Other->>API: GET appointments on refresh
+  API-->>Other: Updated schedule from the same database
+  Note over API,DB: Any failure rolls back appointment and notifications

@@ -1,0 +1,7 @@
+> al-amroniya-medical-center@4.0.0 typecheck:mobile
+> npm --prefix mobile run typecheck
+
+
+> mobile@4.0.0 typecheck
+> tsc --noEmit
+Exit status 0

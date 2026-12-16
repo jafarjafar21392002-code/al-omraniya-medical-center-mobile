@@ -1,0 +1,8 @@
+PASS bash -n scripts/draft-release.sh
+PASS bash -n scripts/sign-apk.sh
+PASS sh -n scripts/init-db.sh
+PASS node --check scripts/configure-deploy.mjs
+PASS ../android-tools/actionlint .github/workflows/verify.yml .github/workflows/android.yml
+PASS docker compose config --quiet
+PASS ../android-tools/caddy validate --config Caddyfile --adapter caddyfile
+PASS · PostgreSQL 17 migration, setup and idempotent retry with restricted NOSUPERUSER NOCREATEDB NOCREATEROLE. 4 migrations and 2 staff roles.

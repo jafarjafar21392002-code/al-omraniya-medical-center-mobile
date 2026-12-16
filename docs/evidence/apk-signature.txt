@@ -1,0 +1,24 @@
+apksigner verify --verbose --print-certs (excerpt), aapt and alignment checks
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V3.0 Signer: certificate DN: CN=Al Amroniya Android Release, O=Al Amroniya Medical Center
+V3.0 Signer: certificate SHA-256 digest: 028ac31dc1188738ae0c8bbfd280c30eb65735c3c4a67a132df38b664ef0009b
+V3.0 Signer: key algorithm: RSA
+V3.0 Signer: key size (bits): 4096
+package: name='org.amroniya.medicalcenter' versionCode='2' versionName='4.0.0' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+sdkVersion:'24'
+targetSdkVersion:'36'
+launchable-activity: name='org.amroniya.medicalcenter.MainActivity'  label='' icon=''
+native-code: 'arm64-v8a'
+CRC, launcher, manifest, native libraries and embedded Hermes OK ['arm64-v8a'] 2499032 byte bundle
+e9911e5d8eeaf34b9c26bb23a87ea912949ea2c6db905dcfa944969f1a3c4b56  release/Al-Amroniya.apk
+PASS zipalign -c -P 16 4 release/Al-Amroniya.apk
+PASS draft-release.sh --verify-only with expected certificate
+PASS rejected a one-digit certificate fingerprint mismatch (exit 1)

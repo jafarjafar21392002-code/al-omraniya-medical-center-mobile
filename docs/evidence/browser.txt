@@ -1,0 +1,5 @@
+> al-amroniya-medical-center@4.0.0 test:web
+> node tests/browser.mjs
+
+PASS: independent patient session reads new booking, completion and two medications, browser four roles, platform plan persists, center subscription, cancel-before-booking, dark mode, 820px tablet, registration/login, booking, multi-item visit and draft when TEST DB supplied, 3 languages, Persian calendar, 390px overflow, no runtime errors
+Exit status 0

@@ -1,0 +1,3 @@
+> mobile@4.0.0 lint
+> expo lint
+Exit status 0

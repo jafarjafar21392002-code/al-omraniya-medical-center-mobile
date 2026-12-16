@@ -1,0 +1,20 @@
+flowchart TD
+  Roles[Patient / Doctor / Center admin / Platform owner] --> Web[Independent React Vite website]
+  Roles --> Mobile[Signed Android ARM64 with embedded Hermes]
+  Mobile --> Check[Verify HTTPS hostname and database health]
+  Web --> Edge[Caddy TLS on port 443]
+  Check --> Edge
+  Edge --> API[Express web files and REST API v1]
+  Migration[Separate migration task] --> PG
+  API --> Auth[JWT sessions and role checks]
+  Auth --> Tenant[Server derived center and subscription guard]
+  Tenant --> Schedule[Transactional scheduling]
+  Tenant --> Clinical[Clinical authorization and visit finalization]
+  Tenant --> Admin[Administration and mock billing]
+  Clinical --> Audit[Append only audit metadata]
+  Schedule --> PG[(PostgreSQL 17)]
+  Clinical --> PG
+  Admin --> PG
+  Audit --> PG
+  PG --> Backup[AES 256 GCM snapshot]
+  Backup --> Restore[Restore into empty database only]

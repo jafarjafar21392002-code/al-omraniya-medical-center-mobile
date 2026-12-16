@@ -1,0 +1,15 @@
+{
+  "name": "al-amroniya-medical-center",
+  "version": "4.0.0",
+  "private": true,
+  "scripts": {
+    "test": "npm --prefix backend run build && node --test tests/release.cjs tests/dates.cjs tests/integration.cjs tests/upgrade-restore.cjs",
+    "test:web": "node tests/browser.mjs",
+    "build": "npm --prefix backend run build && npm --prefix web run build",
+    "typecheck:mobile": "npm --prefix mobile run typecheck"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.2",
+    "prettier": "^3.10.2"
+  }
+}

@@ -1,0 +1,16 @@
+digraph Architecture {
+ graph [rankdir=TB,bgcolor="white",pad=.35,nodesep=.4,ranksep=.55];
+ node [shape=box,style="rounded,filled",fillcolor="#f0f7f4",color="#a4c5b9",fontname="DejaVu Sans",fontsize=12,margin=".18,.12"];
+ edge [color="#3b7662",arrowsize=.7];
+ subgraph clients {rank=same;web[label="React Vite Web\nPatient / Doctor / Center Admin / Platform Owner"];mobile[label="Signed Android ARM64 + Hermes\nVerified HTTPS URL / SecureStore"]}
+ api[label="Express REST API v1\nJWT session + RBAC + server-derived tenant + subscription guard",fillcolor="#d8eee4"];
+ gateway[label="Caddy • HTTPS / 443\nSame origin web and /api/v1",fillcolor="#d8eee4"];
+ web->gateway;mobile->gateway;gateway->api;
+ migrate[label="Migration job\nSchema advisory lock + transaction"];migrate->db;
+ subgraph modules {rank=same;scheduling[label="Scheduling\nDoctor and patient locks\nAtomic booking + notifications"];clinical[label="Clinical records\nAuthorization + structured visits\nPublished reports + private files"];management[label="Administration\nCenters + users + departments\nMock payments + invoices"]}
+ api->scheduling;api->clinical;api->management;
+ db[label="PostgreSQL 17\nComposite tenant keys + legacy tables retained",shape=cylinder,fillcolor="#d8eee4"];
+ scheduling->db;clinical->db;management->db;
+ audit[label="Append-only audit metadata"];db->audit;
+ backup[label="AES-256-GCM encrypted snapshot\nRestore into an EMPTY database only"];db->backup;
+}

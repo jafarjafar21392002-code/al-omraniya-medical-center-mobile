@@ -1,0 +1,24 @@
+erDiagram
+  centers ||--o{ users : scopes
+  centers ||--o{ departments : owns
+  users ||--o{ doctor_departments : doctor
+  departments ||--o{ doctor_departments : links
+  users ||--o{ slots : doctor
+  slots ||--o{ appointments : reserves
+  users ||--o{ appointments : patient
+  users ||--o| medical_records : patient
+  medical_records ||--o{ medical_visits : contains
+  appointments ||--o| medical_visits : finalizes
+  medical_visits ||--o{ diagnoses : includes
+  medical_visits ||--o{ prescriptions : includes
+  prescriptions ||--o{ prescription_items : contains
+  medical_visits ||--o{ vital_signs : measures
+  medical_visits ||--o{ medical_reports : describes
+  medical_reports ||--o{ medical_documents : attaches
+  medical_visits ||--o{ visit_amendments : corrects
+  users ||--o{ patient_allergies : patient
+  users ||--o{ patient_medical_history : patient
+  users ||--o{ clinical_access_grants : authorizes
+  centers ||--|| center_subscriptions : subscribes
+  subscription_plans ||--o{ center_subscriptions : limits
+  centers ||--o{ subscription_invoices : bills

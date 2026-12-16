@@ -1,0 +1,12 @@
+// Apply after Expo and the React Native plugin have set their defaults.
+allprojects { p ->
+  p.plugins.withId('com.android.application') {
+    p.androidComponents.finalizeDsl { dsl ->
+      def abis = (p.findProperty('reactNativeArchitectures') ?: 'arm64-v8a').toString().split(',')
+      dsl.defaultConfig.ndk.abiFilters.clear()
+      dsl.defaultConfig.ndk.abiFilters.addAll(abis)
+      // Signing is a separate step. Never ship an Expo debug certificate.
+      dsl.buildTypes.release.signingConfig = null
+    }
+  }
+}

@@ -23,7 +23,7 @@
 بصمة الملف الجديد بخوارزمية SHA-256 هي
 `192f8a66b74a0317a5b4b6ef7bf1be820fd4e3924178fb34884135c81191bec2`.
 
-نتائج الإصدار 4.0.0 وتفاصيل الاختبارات المرجعية موجودة داخل `Al-Amroniya-Final.zip` في `source/docs/TEST-REPORT.md`.
+نتائج الإصدار 4.0.0 وتفاصيل الاختبارات المرجعية موجودة في [TEST-REPORT-4.0.0.md](TEST-REPORT-4.0.0.md).
 
 ## English summary
 

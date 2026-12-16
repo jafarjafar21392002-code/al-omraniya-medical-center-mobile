@@ -1,0 +1,14 @@
+// Optional build scheduling limits. No application behavior changes.
+allprojects { p ->
+  ['com.android.application','com.android.library'].each { pluginId ->
+    p.plugins.withId(pluginId) {
+      p.android.defaultConfig.externalNativeBuild.cmake.arguments.addAll([
+        '-DCMAKE_JOB_POOLS=compile_pool=1;link_pool=1',
+        '-DCMAKE_JOB_POOL_COMPILE=compile_pool',
+        '-DCMAKE_JOB_POOL_LINK=link_pool',
+        '-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=-O2 -DNDEBUG -g0',
+        '-DCMAKE_C_FLAGS_RELWITHDEBINFO=-O2 -DNDEBUG -g0'
+      ])
+    }
+  }
+}

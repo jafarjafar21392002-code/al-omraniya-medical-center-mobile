@@ -1,0 +1,1 @@
+Stop V1 server. Back up database using pgAdmin before migration. Extract V2 to a separate folder. Copy backend/.env from V1 into V2 backend. Run in backend: npm ci; npm run migrate; npm run build; npm run dev (each separately). Run in mobile: npm ci; npx expo start --clear. Use current LAN API address. See docs/V2-STATUS.md for limitations. Do not use real medical data.
