@@ -5,7 +5,7 @@ export async function reminders() {
     await c.query("SELECT pg_advisory_xact_lock(720042)");
     const rows = (
       await c.query(
-        "SELECT a.id,a.center_id,a.patient_id FROM appointments a JOIN slots s ON s.id=a.slot_id WHERE a.status='booked' AND s.starts_at>now() AND s.starts_at<now()+interval '24 hours' AND NOT EXISTS(SELECT 1 FROM sent_reminders n WHERE n.appointment_id=a.id AND n.kind='appointment')",
+        "SELECT a.id,a.center_id,a.patient_id FROM appointments a JOIN slots s ON s.id=a.slot_id WHERE a.status IN ('booked','confirmed') AND s.starts_at>now() AND s.starts_at<now()+interval '24 hours' AND NOT EXISTS(SELECT 1 FROM sent_reminders n WHERE n.appointment_id=a.id AND n.kind='appointment')",
       )
     ).rows;
     for (const a of rows) {

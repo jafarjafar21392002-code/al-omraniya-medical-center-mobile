@@ -55,7 +55,7 @@ medicine.post("/appointments/:id/draft", async (q, r) => {
     if (
       !(
         await c.query(
-          "SELECT 1 FROM appointments a JOIN slots s ON s.id=a.slot_id WHERE a.id=$1 AND a.center_id=$2 AND s.doctor_id=$3 AND a.status='booked' FOR UPDATE OF a",
+          "SELECT 1 FROM appointments a JOIN slots s ON s.id=a.slot_id WHERE a.id=$1 AND a.center_id=$2 AND s.doctor_id=$3 AND a.status IN ('booked','confirmed') FOR UPDATE OF a",
           [a, u.center_id, u.id],
         )
       ).rowCount
@@ -136,7 +136,7 @@ medicine.post("/appointments/:id/record", async (q, r) => {
   const result = await transaction(async (c) => {
     const a = (
       await c.query(
-        "UPDATE appointments a SET status='completed' FROM slots s WHERE a.slot_id=s.id AND a.id=$1 AND a.center_id=$2 AND s.doctor_id=$3 AND a.status='booked' AND s.starts_at<=now() RETURNING a.id,a.patient_id",
+        "UPDATE appointments a SET status='completed' FROM slots s WHERE a.slot_id=s.id AND a.id=$1 AND a.center_id=$2 AND s.doctor_id=$3 AND a.status IN ('booked','confirmed') AND s.starts_at<=now() RETURNING a.id,a.patient_id",
         [appointment, u.center_id, u.id],
       )
     ).rows[0];

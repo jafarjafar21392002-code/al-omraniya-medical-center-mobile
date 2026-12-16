@@ -116,7 +116,7 @@ export async function restore(file: string, confirm: string) {
       throw Error(
         "Restore target must be an EMPTY database. Existing data was not changed.",
       );
-    for (const name of ["schema.sql", "v2.sql", "v4.sql", "v5.sql"])
+    for (const name of ["schema.sql", "v2.sql", "v4.sql", "v5.sql", "v6.sql"])
       await c.query(
         await fs.readFile(
           path.resolve(__dirname, "../../database", name),

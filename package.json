@@ -3,7 +3,7 @@
   "version": "4.0.0",
   "private": true,
   "scripts": {
-    "test": "npm --prefix backend run build && node --test tests/release.cjs tests/dates.cjs tests/integration.cjs tests/upgrade-restore.cjs",
+    "test": "npm --prefix backend run build && node --test tests/release.cjs tests/dates.cjs tests/integration.cjs tests/appointments.cjs tests/upgrade-restore.cjs",
     "test:web": "node tests/browser.mjs",
     "build": "npm --prefix backend run build && npm --prefix web run build",
     "typecheck:mobile": "npm --prefix mobile run typecheck"

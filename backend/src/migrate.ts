@@ -9,7 +9,7 @@ export async function migrate() {
     await c.query(
       "CREATE TABLE IF NOT EXISTS schema_migrations(name text PRIMARY KEY,applied_at timestamptz NOT NULL DEFAULT now())",
     );
-    for (const name of ["schema.sql", "v2.sql", "v4.sql", "v5.sql"]) {
+    for (const name of ["schema.sql", "v2.sql", "v4.sql", "v5.sql", "v6.sql"]) {
       if (
         (await c.query("SELECT 1 FROM schema_migrations WHERE name=$1", [name]))
           .rowCount

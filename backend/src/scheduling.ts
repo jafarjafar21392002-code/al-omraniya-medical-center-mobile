@@ -196,7 +196,7 @@ scheduling.post("/leaves", async (q, r) => {
     if (
       (
         await c.query(
-          "SELECT 1 FROM appointments a JOIN slots s ON s.id=a.slot_id WHERE s.doctor_id=$1 AND a.status='booked' AND s.starts_at<$3 AND s.starts_at+s.duration_minutes*interval '1 minute'>$2",
+          "SELECT 1 FROM appointments a JOIN slots s ON s.id=a.slot_id WHERE s.doctor_id=$1 AND a.status IN ('booked','confirmed') AND s.starts_at<$3 AND s.starts_at+s.duration_minutes*interval '1 minute'>$2",
           [doctor, b.starts_at, b.ends_at],
         )
       ).rowCount
@@ -255,14 +255,21 @@ scheduling.post("/appointments", async (q, r) => {
   });
   r.status(201).json(result);
 });
-scheduling.get("/appointments", async (_q, r) => {
+const appointmentFilter = z.object({
+  status: z
+    .enum(["booked", "confirmed", "completed", "cancelled", "no_show"])
+    .optional(),
+  doctor_id: id.optional(),
+});
+scheduling.get("/appointments", async (q, r) => {
   const u = r.locals.user;
   role(r, "patient", "doctor", "admin");
+  const f = appointmentFilter.parse(q.query);
   r.json(
     (
       await pool.query(
-        "SELECT a.id,a.patient_id,a.status,s.doctor_id,s.starts_at,s.duration_minutes,d.name AS doctor,p.name AS patient FROM appointments a JOIN slots s ON s.id=a.slot_id JOIN users d ON d.id=s.doctor_id JOIN users p ON p.id=a.patient_id WHERE a.center_id=$1 AND ($2='admin' OR ($2='patient' AND a.patient_id=$3) OR ($2='doctor' AND s.doctor_id=$3)) ORDER BY s.starts_at DESC LIMIT 1000",
-        [u.center_id, u.role, u.id],
+        "SELECT a.id,a.patient_id,a.status,a.status_changed_at,a.reschedule_count,s.doctor_id,s.starts_at,s.duration_minutes,d.name AS doctor,d.specialty,p.name AS patient FROM appointments a JOIN slots s ON s.id=a.slot_id JOIN users d ON d.id=s.doctor_id JOIN users p ON p.id=a.patient_id WHERE a.center_id=$1 AND ($2='admin' OR ($2='patient' AND a.patient_id=$3) OR ($2='doctor' AND s.doctor_id=$3)) AND ($4::text IS NULL OR a.status=$4) AND ($5::int IS NULL OR s.doctor_id=$5) ORDER BY s.starts_at DESC LIMIT 1000",
+        [u.center_id, u.role, u.id, f.status || null, f.doctor_id || null],
       )
     ).rows,
   );
@@ -273,7 +280,7 @@ scheduling.post("/appointments/:id/cancel", async (q, r) => {
   await transaction(async (c) => {
     const a = (
       await c.query(
-        "UPDATE appointments a SET status='cancelled' FROM slots s WHERE a.slot_id=s.id AND a.id=$1 AND a.center_id=$2 AND a.status='booked' AND ($3='admin' OR ($3='patient' AND a.patient_id=$4) OR ($3='doctor' AND s.doctor_id=$4)) RETURNING a.id,a.patient_id,s.doctor_id",
+        "UPDATE appointments a SET status='cancelled' FROM slots s WHERE a.slot_id=s.id AND a.id=$1 AND a.center_id=$2 AND a.status IN ('booked','confirmed') AND ($3='admin' OR ($3='patient' AND a.patient_id=$4) OR ($3='doctor' AND s.doctor_id=$4)) RETURNING a.id,a.patient_id,s.doctor_id",
         [id.parse(q.params.id), u.center_id, u.role, u.id],
       )
     ).rows[0];
@@ -295,4 +302,108 @@ scheduling.get("/patients", async (_q, r) => {
       )
     ).rows,
   );
+});
+// Doctors (own appointments) and admins set confirmed / no_show / booked.
+// "completed" is only reached by finalizing a visit, "cancelled" via /cancel.
+scheduling.post("/appointments/:id/status", async (q, r) => {
+  const u = r.locals.user;
+  role(r, "doctor", "admin");
+  const next = z.enum(["booked", "confirmed", "no_show"]).parse(q.body.status);
+  await transaction(async (c) => {
+    const a = (
+      await c.query(
+        "SELECT a.id,a.status,a.patient_id,s.doctor_id,s.starts_at FROM appointments a JOIN slots s ON s.id=a.slot_id WHERE a.id=$1 AND a.center_id=$2 AND ($3='admin' OR s.doctor_id=$4) FOR UPDATE OF a",
+        [id.parse(q.params.id), u.center_id, u.role, u.id],
+      )
+    ).rows[0];
+    if (!a) fail(404, "not_found");
+    const allowed: Record<string, string[]> = {
+      booked: ["confirmed", "no_show"],
+      confirmed: ["booked", "no_show"],
+      no_show: ["booked", "confirmed"],
+    };
+    if (!(allowed[a.status] || []).includes(next))
+      fail(409, "invalid_status_change");
+    if (next === "no_show" && new Date(a.starts_at) > new Date())
+      fail(409, "not_started");
+    if (a.status === "no_show" && new Date(a.starts_at) > new Date())
+      fail(409, "invalid_status_change");
+    await c.query(
+      "UPDATE appointments SET status=$1,status_changed_at=now() WHERE id=$2",
+      [next, a.id],
+    );
+    await notify(c, u.center_id, a.patient_id, "appointment_status_" + next);
+    if (u.role === "admin")
+      await notify(c, u.center_id, a.doctor_id, "appointment_status_" + next);
+    await audit(u, "appointment_status_" + next, a.id, c);
+  });
+  r.json({ ok: true });
+});
+// Patients move their own upcoming appointment; admins move any upcoming one.
+// The appointment keeps its id; the old slot becomes free in the same transaction.
+scheduling.post("/appointments/:id/reschedule", async (q, r) => {
+  const u = r.locals.user;
+  role(r, "patient", "admin");
+  const appointment = id.parse(q.params.id),
+    slot = id.parse(q.body.slot_id);
+  await transaction(async (c) => {
+    const a = (
+      await c.query(
+        "SELECT a.id,a.patient_id,a.slot_id,a.status,s.doctor_id AS old_doctor FROM appointments a JOIN slots s ON s.id=a.slot_id WHERE a.id=$1 AND a.center_id=$2 AND ($3='admin' OR a.patient_id=$4) AND a.status IN ('booked','confirmed') AND s.starts_at>now() FOR UPDATE OF a",
+        [appointment, u.center_id, u.role, u.id],
+      )
+    ).rows[0];
+    if (!a) fail(404, "not_found");
+    if (a.slot_id === slot) fail(409, "same_slot");
+    const s = (
+      await c.query(
+        "SELECT s.* FROM slots s JOIN users d ON d.id=s.doctor_id WHERE s.id=$1 AND s.center_id=$2 AND s.active AND s.starts_at>now() AND d.active FOR UPDATE OF s",
+        [slot, u.center_id],
+      )
+    ).rows[0];
+    if (!s) fail(404, "not_found");
+    for (const lock of [...new Set([a.old_doctor, s.doctor_id])].sort(
+      (x, y) => x - y,
+    ))
+      await c.query("SELECT pg_advisory_xact_lock($1)", [lock]);
+    await c.query("SELECT pg_advisory_xact_lock($1)", [-a.patient_id]);
+    if (
+      (
+        await c.query(
+          "SELECT 1 FROM appointments WHERE slot_id=$1 AND status<>'cancelled'",
+          [slot],
+        )
+      ).rowCount
+    )
+      fail(409, "conflict");
+    if (
+      (
+        await c.query(
+          "SELECT 1 FROM doctor_leaves WHERE doctor_id=$1 AND starts_at<$2::timestamptz+$3*interval '1 minute' AND ends_at>$2",
+          [s.doctor_id, s.starts_at, s.duration_minutes],
+        )
+      ).rowCount
+    )
+      fail(409, "overlap");
+    if (
+      (
+        await c.query(
+          "SELECT 1 FROM appointments x JOIN slots t ON t.id=x.slot_id WHERE x.patient_id=$1 AND x.id<>$4 AND x.status<>'cancelled' AND t.starts_at<$2::timestamptz+$3*interval '1 minute' AND t.starts_at+t.duration_minutes*interval '1 minute'>$2",
+          [a.patient_id, s.starts_at, s.duration_minutes, a.id],
+        )
+      ).rowCount
+    )
+      fail(409, "overlap");
+    await c.query(
+      "UPDATE appointments SET slot_id=$1,status='booked',status_changed_at=now(),reschedule_count=reschedule_count+1 WHERE id=$2",
+      [slot, a.id],
+    );
+    await c.query("DELETE FROM sent_reminders WHERE appointment_id=$1", [a.id]);
+    await notify(c, u.center_id, a.patient_id, "appointment_rescheduled");
+    await notify(c, u.center_id, s.doctor_id, "appointment_rescheduled");
+    if (a.old_doctor !== s.doctor_id)
+      await notify(c, u.center_id, a.old_doctor, "appointment_cancelled");
+    await audit(u, "appointment_rescheduled", a.id, c);
+  });
+  r.json({ ok: true });
 });
