@@ -302,6 +302,75 @@ const words: Record<string, [string, string, string]> = {
     "اتصال به سرور ممکن نشد",
     "Could not connect to server",
   ],
+  confirmed: ["مؤكد", "تأیید شده", "Confirmed"],
+  no_show: ["لم يحضر", "عدم حضور", "No-show"],
+  reschedule: ["تغيير الموعد", "تغییر زمان نوبت", "Reschedule"],
+  choose_new_time: [
+    "اختر وقتًا جديدًا",
+    "زمان جدید را انتخاب کنید",
+    "Choose a new time",
+  ],
+  confirm_appointment: ["تأكيد الموعد", "تأیید نوبت", "Confirm appointment"],
+  unconfirm: ["إلغاء التأكيد", "لغو تأیید", "Undo confirmation"],
+  mark_no_show: ["تسجيل عدم الحضور", "ثبت عدم حضور", "Mark as no-show"],
+  restore_booking: [
+    "إعادة إلى محجوز",
+    "بازگشت به رزرو شده",
+    "Restore to booked",
+  ],
+  no_appointments: ["لا توجد مواعيد", "نوبتی وجود ندارد", "No appointments"],
+  no_free_slots: [
+    "لا توجد أوقات متاحة لهذا الطبيب",
+    "زمان آزادی برای این پزشک وجود ندارد",
+    "No free times for this doctor",
+  ],
+  minutes: ["دقيقة", "دقیقه", "min"],
+  rescheduled: ["أعيدت جدولته", "زمان آن تغییر کرده", "Rescheduled"],
+  appointment_status_confirmed: [
+    "أكد الطبيب موعدك",
+    "پزشک نوبت شما را تأیید کرد",
+    "Your appointment was confirmed by the clinic",
+  ],
+  appointment_status_no_show: [
+    "سُجّل عدم حضورك للموعد",
+    "عدم حضور شما در نوبت ثبت شد",
+    "You were marked as a no-show",
+  ],
+  appointment_status_booked: [
+    "أعيدت حالة موعدك إلى محجوز",
+    "وضعیت نوبت شما به رزرو شده برگشت",
+    "Your appointment status was reset to booked",
+  ],
+  appointment_rescheduled: [
+    "تم تغيير وقت الموعد",
+    "زمان نوبت تغییر کرد",
+    "Appointment rescheduled",
+  ],
+  invalid_status_change: [
+    "لا يمكن تغيير الحالة بهذا الشكل",
+    "این تغییر وضعیت مجاز نیست",
+    "This status change is not allowed",
+  ],
+  not_started: [
+    "لم يبدأ الموعد بعد",
+    "زمان نوبت هنوز نرسیده است",
+    "The appointment has not started yet",
+  ],
+  same_slot: [
+    "هذا هو الوقت الحالي للموعد",
+    "این همان زمان فعلی نوبت است",
+    "That is the current time of the appointment",
+  ],
+  lan_hint: [
+    "نسخة العرض الجامعي: يمكن استخدام عنوان HTTP لحاسوب في الشبكة المحلية نفسها، مثل http://192.168.1.10:4000",
+    "نسخه نمایش دانشگاهی: می‌توانید نشانی HTTP رایانه‌ای در همان شبکه محلی را وارد کنید، مانند http://192.168.1.10:4000",
+    "Academic demo build: you may use the HTTP address of a computer on the same local network, e.g. http://192.168.1.10:4000",
+  ],
+  session_expired: [
+    "انتهت الجلسة، سجّل الدخول من جديد",
+    "نشست منقضی شد، دوباره وارد شوید",
+    "Session expired. Please sign in again.",
+  ],
 };
 const aliases: Record<string, string> = {
   role: "patient",

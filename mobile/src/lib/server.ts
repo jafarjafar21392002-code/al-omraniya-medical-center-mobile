@@ -1,5 +1,12 @@
 // The server is a user-selected trust boundary. Never send a token while probing it.
-export function serverAddress(input: string, development = false) {
+// HTTPS is required, except for private-network addresses when `development`
+// (Metro builds) or `localNetwork` (the academic demo APK, which talks to a
+// backend running on a laptop in the same Wi-Fi network) is set.
+export function serverAddress(
+  input: string,
+  development = false,
+  localNetwork = false,
+) {
   const match =
     /^(https?):\/\/([a-z0-9.-]+)(?::([0-9]{1,5}))?(?:\/api\/v1)?\/?$/i.exec(
       input.trim(),
@@ -12,7 +19,8 @@ export function serverAddress(input: string, development = false) {
       host,
     );
   if (
-    (scheme.toLowerCase() !== "https" && !(development && local)) ||
+    (scheme.toLowerCase() !== "https" &&
+      !((development || localNetwork) && local)) ||
     host.length > 253 ||
     host
       .split(".")
@@ -30,16 +38,24 @@ export function serverAddress(input: string, development = false) {
   );
 }
 
-export function configuredServer(input: string, development = false) {
+export function configuredServer(
+  input: string,
+  development = false,
+  localNetwork = false,
+) {
   try {
-    return serverAddress(input, development);
+    return serverAddress(input, development, localNetwork);
   } catch {
     return "";
   }
 }
 
-export async function checkServer(input: string, development = false) {
-  const address = serverAddress(input, development);
+export async function checkServer(
+  input: string,
+  development = false,
+  localNetwork = false,
+) {
+  const address = serverAddress(input, development, localNetwork);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);
   try {

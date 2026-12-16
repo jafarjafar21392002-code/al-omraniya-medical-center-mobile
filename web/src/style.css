@@ -440,11 +440,13 @@ nav button.selected {
   color: var(--text);
 }
 .status.booked,
+.status.confirmed,
 .status.published {
   background: #d9f0e9;
   color: #156553;
 }
 .status.cancelled,
+.status.no_show,
 .status.revoked {
   background: #fce7e3;
   color: #994032;

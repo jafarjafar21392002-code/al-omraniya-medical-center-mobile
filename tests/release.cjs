@@ -90,3 +90,20 @@ test("Production rejects plain HTTP and ignores a spoofed proxy header unless ex
     }
   }
 });
+test("Academic demo build accepts HTTP only for private-network backends", () => {
+  assert.equal(
+    serverAddress("http://192.168.1.10:4000", false, true),
+    "http://192.168.1.10:4000/api/v1",
+  );
+  assert.equal(
+    serverAddress("http://10.0.2.2:4000", false, true),
+    "http://10.0.2.2:4000/api/v1",
+  );
+  for (const bad of [
+    "http://clinic.example.org",
+    "http://8.8.8.8:4000",
+    "http://192.168.1.10.evil.example",
+  ])
+    assert.throws(() => serverAddress(bad, false, true), /invalid_server/);
+  assert.equal(configuredServer("http://192.168.1.10:4000"), "");
+});

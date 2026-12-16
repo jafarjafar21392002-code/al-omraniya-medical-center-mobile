@@ -921,7 +921,7 @@ function App() {
                             (x) =>
                               x.starts_at &&
                               new Date(x.starts_at) > new Date() &&
-                              x.status === "booked",
+                              ["booked", "confirmed"].includes(x.status),
                           ) && <p className="panel">{t("empty")}</p>}
                         <div className="list">
                           {items
@@ -929,7 +929,7 @@ function App() {
                               (x) =>
                                 x.starts_at &&
                                 new Date(x.starts_at) > new Date() &&
-                                x.status === "booked",
+                                ["booked", "confirmed"].includes(x.status),
                             )
                             .slice(0, 5)
                             .map((x) => (
@@ -1078,7 +1078,7 @@ function App() {
                             {date(x.starts_at)} · {x.duration_minutes}{" "}
                             {t("duration")}
                           </p>
-                          {x.status === "booked" && (
+                          {["booked", "confirmed"].includes(x.status) && (
                             <div className="actions">
                               <Button
                                 label="cancel"

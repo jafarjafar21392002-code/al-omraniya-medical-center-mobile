@@ -20,11 +20,24 @@ import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { SymbolView } from "expo-symbols";
 import { router, useLocalSearchParams } from "expo-router";
+import Constants from "expo-constants";
 import { ClinicForm, Field } from "../components/ClinicForm";
 import { ClinicCalendar, localDay } from "../components/ClinicCalendar";
 import { clinicalItems } from "../lib/clinical";
 import { Language, translate, formatDate } from "../lib/i18n";
 import { configuredServer, checkServer } from "../lib/server";
+import { getRefresh, getToken, setRefresh, setToken } from "../lib/session";
+// The academic demo APK may reach a backend on the local network over HTTP.
+const LAN = Constants.expoConfig?.extra?.allowLanHttp === true;
+const SESSION_KEY = "amroniya.session";
+const ACTIVE = ["booked", "confirmed"];
+const STATUS_COLORS: Record<string, string> = {
+  booked: "#1f6f8b",
+  confirmed: "#14766b",
+  completed: "#4b7d3a",
+  cancelled: "#7a828c",
+  no_show: "#b4532a",
+};
 function afterDays(days: number) {
   return new Date(Date.now() + days * 86400000).toISOString();
 }
@@ -54,11 +67,10 @@ export default function Home() {
     params = useLocalSearchParams<{ tab?: string }>(),
     tab = params.tab || "home";
   const [url, U] = useState(
-      configuredServer(process.env.EXPO_PUBLIC_API_URL || "", __DEV__),
+      configuredServer(process.env.EXPO_PUBLIC_API_URL || "", __DEV__, LAN),
     ),
     [draftServer, setDraftServer] = useState(url),
     [showConnection, toggleConnection] = useState(false),
-    [token, T] = useState(""),
     [user, S] = useState<any>(null),
     [lang, L] = useState<Language>("ar"),
     [dark, D] = useState(system === "dark"),
@@ -81,7 +93,11 @@ export default function Home() {
     [schedule, SC] = useState<any>(null),
     [stats, ST] = useState<any>(null),
     [plans, PL] = useState<any[]>([]),
-    [billing, BILL] = useState<any>({ invoices: [], history: [] });
+    [billing, BILL] = useState<any>({ invoices: [], history: [] }),
+    [statusFilter, SF] = useState(""),
+    [moving, MV] = useState<any>(null),
+    [freeSlots, FS] = useState<any[]>([]),
+    [restoring, setRestoring] = useState(Platform.OS !== "web");
   const s = styles(dark),
     t = (k: string) => translate(lang, k),
     date = (v: string) => formatDate(v, lang, calendar);
@@ -97,7 +113,7 @@ export default function Home() {
             const p = JSON.parse(v);
             L(p.lang || "ar");
             D(p.dark || false);
-            const saved = configuredServer(p.url || "", __DEV__);
+            const saved = configuredServer(p.url || "", __DEV__, LAN);
             if (saved) {
               U(saved);
               setDraftServer(saved);
@@ -116,7 +132,42 @@ export default function Home() {
         JSON.stringify({ lang, dark, url, calendar }),
       );
   }, [lang, dark, url, calendar, preferencesLoaded]);
-  async function api(path: string, body?: unknown) {
+  async function rememberSession(refresh: string, server: string) {
+    setRefresh(refresh);
+    if (Platform.OS !== "web")
+      await SecureStore.setItemAsync(
+        SESSION_KEY,
+        JSON.stringify({ refresh, server }),
+      );
+  }
+  async function forgetSession() {
+    setRefresh("");
+    if (Platform.OS !== "web")
+      await SecureStore.deleteItemAsync(SESSION_KEY).catch(() => {});
+  }
+  // Exchanges the stored refresh token for a new access token (rotated by the server).
+  async function refreshSession(server = url) {
+    if (!getRefresh() || !server) return null;
+    const res = await fetch(server.replace(/\/$/, "") + "/auth/refresh", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: getRefresh() }),
+    });
+    if (!res.ok) {
+      if (res.status === 401) await forgetSession();
+      return null;
+    }
+    const x = await res.json();
+    await rememberSession(x.refresh_token, server);
+    setToken(x.token);
+    S(x.user);
+    return x.token as string;
+  }
+  async function api(
+    path: string,
+    body?: unknown,
+    retried = false,
+  ): Promise<any> {
     if (!url) throw Error("invalid_server");
     const controller = new AbortController(),
       timer = setTimeout(() => controller.abort(), 15000);
@@ -126,14 +177,17 @@ export default function Home() {
         method: body === undefined ? "GET" : "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: "Bearer " + token,
+          Authorization: "Bearer " + getToken(),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
       const d = await res.json();
       if (!res.ok) {
         if (res.status === 401 && user) {
+          if (!retried && path !== "/auth/logout" && (await refreshSession()))
+            return api(path, body, true);
           clearSession();
+          throw Error("session_expired");
         }
         throw Error(d.code || d.error || "server_error");
       }
@@ -163,6 +217,8 @@ export default function Home() {
   }
   async function load(next = tab) {
     I([]);
+    MV(null);
+    FS([]);
     REC(null);
     PT(null);
     AP(null);
@@ -215,6 +271,26 @@ export default function Home() {
       if (next === "users") DEP(await api("/departments"));
     }
   }
+  // Restore the previous session after an app restart (native only).
+  const restoreSession = useEffectEvent(async () => {
+    try {
+      const v = await SecureStore.getItemAsync(SESSION_KEY);
+      if (!v) return;
+      const p = JSON.parse(v);
+      if (!p.refresh || !url || p.server !== url) return void forgetSession();
+      setRefresh(p.refresh);
+      const x = await refreshSession(p.server);
+      if (x) OB(false);
+    } catch {
+      /* Server unreachable: show the sign-in screen, keep the stored session. */
+    } finally {
+      setRestoring(false);
+    }
+  });
+  useEffect(() => {
+    if (preferencesLoaded && Platform.OS !== "web")
+      queueMicrotask(() => void restoreSession());
+  }, [preferencesLoaded]);
   const synchronizeScreen = useEffectEvent(() => {
     if (user) void run(() => load());
   });
@@ -283,10 +359,12 @@ export default function Home() {
   const opts = (rows: any[]) =>
     rows.map((x) => ({ value: String(x.id), label: x.name }));
   const confirm = (fn: () => Promise<void>) =>
-    Alert.alert(t("confirm"), "", [
-      { text: t("back"), style: "cancel" },
-      { text: t("save"), onPress: () => void run(fn) },
-    ]);
+    Platform.OS === "web"
+      ? window.confirm(t("confirm")) && void run(fn)
+      : Alert.alert(t("confirm"), "", [
+          { text: t("back"), style: "cancel" },
+          { text: t("save"), onPress: () => void run(fn) },
+        ]);
   async function openRecord(p: any) {
     PT(p);
     REC(await api("/medical-records/" + p.id));
@@ -319,7 +397,7 @@ export default function Home() {
   async function download(d: any) {
     const response = await fetch(
       url.replace(/\/$/, "") + "/documents/" + d.id,
-      { headers: { Authorization: "Bearer " + token } },
+      { headers: { Authorization: "Bearer " + getToken() } },
     );
     if (!response.ok) throw Error("forbidden");
     if (Platform.OS === "web") {
@@ -518,7 +596,8 @@ export default function Home() {
       </>,
     );
   function clearSession() {
-    T("");
+    setToken("");
+    void forgetSession();
     S(null);
     I([]);
     REC(null);
@@ -538,7 +617,7 @@ export default function Home() {
     nav("home");
   }
   async function saveServer() {
-    const next = await checkServer(draftServer, __DEV__);
+    const next = await checkServer(draftServer, __DEV__, LAN);
     if (user && next !== url) {
       try {
         await api("/auth/logout", {});
@@ -570,6 +649,7 @@ export default function Home() {
       {(showConnection || !url) && (
         <>
           {text(t("server_switch"))}
+          {LAN ? text(t("lan_hint")) : null}
           <TextInput
             value={draftServer}
             onChangeText={setDraftServer}
@@ -577,7 +657,9 @@ export default function Home() {
             autoCorrect={false}
             autoCapitalize="none"
             keyboardType="url"
-            placeholder="https://clinic.example.org"
+            placeholder={
+              LAN ? "http://192.168.1.10:4000" : "https://clinic.example.org"
+            }
             placeholderTextColor="#718b85"
             style={[s.input, { textAlign: "left", writingDirection: "ltr" }]}
             accessibilityLabel={t("api_url")}
@@ -613,7 +695,7 @@ export default function Home() {
       : []),
     "profile",
   ];
-  if (!preferencesLoaded) return <ActivityIndicator />;
+  if (!preferencesLoaded || restoring) return <ActivityIndicator />;
   return (
     <SafeAreaView
       style={[s.safe, { direction: lang === "en" ? "ltr" : "rtl" }]}
@@ -627,6 +709,7 @@ export default function Home() {
           <View style={{ flex: 1 }}>
             {title(t("brand"))}
             {text(t("care"))}
+            <Text style={s.demoTag}>{t("demo")}</Text>
           </View>
         </View>
       </View>
@@ -704,7 +787,8 @@ export default function Home() {
                               M(t("registered"));
                             } else {
                               const x = await api("/auth/login", v);
-                              T(x.token);
+                              setToken(x.token);
+                              await rememberSession(x.refresh_token, url);
                               S(x.user);
                               L(x.user.language || lang);
                               D(x.user.theme === "dark");
@@ -826,7 +910,7 @@ export default function Home() {
                     (x) =>
                       x.starts_at &&
                       new Date(x.starts_at) > new Date() &&
-                      x.status === "booked",
+                      ACTIVE.includes(x.status),
                   )
                   .slice(0, 5)
                   .map((x) =>
@@ -929,16 +1013,162 @@ export default function Home() {
             )}
             {tab === "appointments" && (
               <>
-                {items.map((x) =>
+                {user.role !== "patient" && (
+                  <TextInput
+                    style={s.input}
+                    placeholder={t("search")}
+                    placeholderTextColor="#647b74"
+                    accessibilityLabel={t("search")}
+                    value={search}
+                    onChangeText={SEARCH}
+                  />
+                )}
+                <ScrollView horizontal contentContainerStyle={s.row}>
+                  {[
+                    "",
+                    "booked",
+                    "confirmed",
+                    "completed",
+                    "no_show",
+                    "cancelled",
+                  ].map((v) => (
+                    <Pressable
+                      key={v || "all"}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: statusFilter === v }}
+                      onPress={() => SF(v)}
+                      style={[s.chip, statusFilter === v && s.selected]}
+                    >
+                      <Text style={s.text}>
+                        {t(v || "all") +
+                          " · " +
+                          items.filter((x) => !v || x.status === v).length}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+                {moving &&
                   card(
                     <>
-                      {title(x.doctor)}
-                      {text(x.patient)}
-                      {text(date(x.starts_at))}
-                      {text(t(x.status))}
-                      {x.status === "booked" && (
-                        <>
-                          {button(
+                      {title(t("choose_new_time") + " · " + moving.doctor)}
+                      {text(t("reschedule") + ": " + date(moving.starts_at))}
+                      {freeSlots.length
+                        ? freeSlots.slice(0, 30).map((slot) => (
+                            <Pressable
+                              key={slot.id}
+                              accessibilityRole="button"
+                              style={s.button}
+                              disabled={busy}
+                              onPress={() =>
+                                confirm(async () => {
+                                  await api(
+                                    `/appointments/${moving.id}/reschedule`,
+                                    { slot_id: slot.id },
+                                  );
+                                  await load();
+                                  M(t("appointment_rescheduled"));
+                                })
+                              }
+                            >
+                              <Text style={s.buttonText}>
+                                {date(slot.starts_at)}
+                              </Text>
+                            </Pressable>
+                          ))
+                        : text(t("no_free_slots"))}
+                      {button("back", () => MV(null), true)}
+                    </>,
+                  )}
+                {!items.length && card(text(t("no_appointments")))}
+                {items
+                  .filter(
+                    (x) =>
+                      (!statusFilter || x.status === statusFilter) &&
+                      (!search ||
+                        (x.doctor + " " + x.patient)
+                          .toLowerCase()
+                          .includes(search.toLowerCase())),
+                  )
+                  .map((x) => {
+                    const active = ACTIVE.includes(x.status),
+                      started = new Date(x.starts_at) <= new Date(),
+                      staff = ["doctor", "admin"].includes(user.role),
+                      setStatus = (status: string) =>
+                        confirm(async () => {
+                          await api(`/appointments/${x.id}/status`, { status });
+                          await load();
+                        });
+                    return card(
+                      <>
+                        {title(user.role === "doctor" ? x.patient : x.doctor)}
+                        {user.role !== "doctor" && x.specialty
+                          ? text(x.specialty)
+                          : null}
+                        {user.role === "admin"
+                          ? text(t("patient") + ": " + x.patient)
+                          : null}
+                        {text(
+                          date(x.starts_at) +
+                            " · " +
+                            x.duration_minutes +
+                            " " +
+                            t("minutes"),
+                        )}
+                        <View style={s.row}>
+                          <Text
+                            style={[
+                              s.badge,
+                              {
+                                backgroundColor:
+                                  STATUS_COLORS[x.status] || "#7a828c",
+                              },
+                            ]}
+                          >
+                            {t(x.status)}
+                          </Text>
+                          {x.reschedule_count > 0
+                            ? text(t("rescheduled") + " ×" + x.reschedule_count)
+                            : null}
+                        </View>
+                        {active &&
+                          !started &&
+                          ["patient", "admin"].includes(user.role) &&
+                          button(
+                            "reschedule",
+                            () =>
+                              void run(async () => {
+                                FS(
+                                  await api("/slots?doctor_id=" + x.doctor_id),
+                                );
+                                MV(x);
+                              }),
+                            true,
+                          )}
+                        {staff &&
+                          x.status === "booked" &&
+                          button("confirm_appointment", () =>
+                            setStatus("confirmed"),
+                          )}
+                        {staff &&
+                          x.status === "confirmed" &&
+                          button("unconfirm", () => setStatus("booked"), true)}
+                        {staff &&
+                          active &&
+                          started &&
+                          button(
+                            "mark_no_show",
+                            () => setStatus("no_show"),
+                            true,
+                          )}
+                        {staff &&
+                          x.status === "no_show" &&
+                          button(
+                            "restore_booking",
+                            () => setStatus("booked"),
+                            true,
+                          )}
+                        {active &&
+                          button(
                             "cancel",
                             () =>
                               confirm(async () => {
@@ -947,30 +1177,29 @@ export default function Home() {
                               }),
                             true,
                           )}
-                          {user.role === "doctor" &&
-                            new Date(x.starts_at) <= new Date() &&
-                            button(
-                              "finalize",
-                              () =>
-                                void run(async () => {
-                                  AP({
-                                    ...x,
-                                    draft: await api(
-                                      `/appointments/${x.id}/draft`,
-                                    ),
-                                  });
-                                  await openRecord({
-                                    id: x.patient_id,
-                                    name: x.patient,
-                                  });
-                                }),
-                            )}
-                        </>
-                      )}
-                    </>,
-                    x.id,
-                  ),
-                )}
+                        {user.role === "doctor" &&
+                          active &&
+                          started &&
+                          button(
+                            "finalize",
+                            () =>
+                              void run(async () => {
+                                AP({
+                                  ...x,
+                                  draft: await api(
+                                    `/appointments/${x.id}/draft`,
+                                  ),
+                                });
+                                await openRecord({
+                                  id: x.patient_id,
+                                  name: x.patient,
+                                });
+                              }),
+                          )}
+                      </>,
+                      x.id,
+                    );
+                  })}
                 {appointment &&
                   card(
                     <>
@@ -1808,6 +2037,26 @@ const styles = (dark: boolean) =>
       color: dark ? "#e4f5f0" : "#153d3a",
     },
     text: { fontSize: 14, lineHeight: 22, color: dark ? "#c0d8d1" : "#425c59" },
+    badge: {
+      color: "white",
+      fontSize: 13,
+      fontWeight: "700",
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 999,
+      overflow: "hidden",
+    },
+    demoTag: {
+      alignSelf: "flex-start",
+      fontSize: 12,
+      fontWeight: "700",
+      color: dark ? "#ffd9a8" : "#8a4b0f",
+      backgroundColor: dark ? "#4a3517" : "#fff1dc",
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: 6,
+      overflow: "hidden",
+    },
     input: {
       borderWidth: 1,
       borderColor: "#9bb8ae",
