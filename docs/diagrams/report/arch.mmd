@@ -1,0 +1,20 @@
+flowchart TB
+  subgraph C["لایه کلاینت"]
+    A1["اپلیکیشن Android<br/>React Native + Expo Router<br/>داشبورد بیمار / پزشک / مدیر"]
+    A2["کلاینت وب<br/>React + Vite + TypeScript"]
+  end
+  subgraph S["لایه سرور: Express 5 + TypeScript (Modular Monolith)"]
+    M0["میان‌افزارها: Helmet، CORS، Rate Limit، Zod"]
+    M1["auth<br/>ورود، ثبت‌نام، JWT، نشست"]
+    M2["scheduling<br/>زمان‌ها، نوبت، تأیید/رد، جابه‌جایی"]
+    M3["clinical<br/>ویزیت، نسخه، گزارش، فایل"]
+    M4["admin<br/>کاربران، بخش‌ها، آمار"]
+    M5["platform<br/>مراکز، طرح‌ها، اشتراک"]
+    M6["core<br/>تراکنش، ممیزی، کنترل دسترسی"]
+  end
+  DB[("PostgreSQL<br/>جداول نوبت‌دهی، بالینی، ممیزی")]
+  A1 -- "REST /api/v1 + JWT" --> M0
+  A2 -- "REST /api/v1 + JWT" --> M0
+  M0 --> M1 & M2 & M3 & M4 & M5
+  M1 & M2 & M3 & M4 & M5 --> M6
+  M6 -- "SQL پارامتری (pg)" --> DB

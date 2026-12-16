@@ -1,0 +1,44 @@
+%%{init: {'themeVariables':{'fontSize':'24px'}, 'er':{'fontSize':24}}}%%
+erDiagram
+  appointments ||--o| medical_visits : produces
+  medical_records ||--o{ medical_visits : contains
+  medical_visits ||--o{ diagnoses : has
+  medical_visits ||--o{ prescriptions : has
+  prescriptions ||--o{ prescription_items : lists
+  medical_visits ||--o{ vital_signs : records
+  medical_visits ||--o{ medical_reports : yields
+  medical_reports ||--o{ medical_documents : attaches
+  medical_visits ||--o{ visit_amendments : amended_by
+  medical_records { serial id PK
+    int patient_id FK
+    text blood_type }
+  medical_visits { serial id PK
+    int appointment_id FK
+    int patient_id FK
+    int doctor_id FK
+    text notes
+    text status }
+  diagnoses { serial id PK
+    int visit_id FK
+    text description
+    text code }
+  prescription_items { serial id PK
+    int prescription_id FK
+    text medication_name
+    text dosage
+    text frequency
+    int duration_days }
+  vital_signs { serial id PK
+    int visit_id FK
+    int bp_systolic
+    int heart_rate
+    numeric weight_kg }
+  medical_reports { serial id PK
+    int visit_id FK
+    text title
+    text status }
+  medical_documents { serial id PK
+    int report_id FK
+    text mime_type
+    int size_bytes
+    text sha256 }

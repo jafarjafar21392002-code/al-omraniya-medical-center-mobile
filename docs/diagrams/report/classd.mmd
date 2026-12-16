@@ -1,0 +1,51 @@
+classDiagram
+  direction LR
+  class User {
+    +int id
+    +int centerId
+    +string name
+    +string email
+    +Role role
+    +login()
+    +updateProfile()
+  }
+  class Patient {
+    +bookAppointment(slot)
+    +cancel(appointment)
+    +reschedule(appointment, slot)
+  }
+  class Doctor {
+    +string specialty
+    +accept(appointment)
+    +reject(appointment)
+    +setAvailability()
+    +recordVisit()
+  }
+  class Admin {
+    +manageUsers()
+    +manageDepartments()
+    +viewStats()
+  }
+  class Slot {
+    +datetime startsAt
+    +int durationMinutes
+    +bool active
+  }
+  class Appointment {
+    +Status status
+  }
+  class MedicalVisit {
+    +string notes
+    +VisitStatus status
+  }
+  class Prescription
+  class Department
+  User <|-- Patient
+  User <|-- Doctor
+  User <|-- Admin
+  Doctor "1" --> "*" Slot
+  Slot "1" --> "*" Appointment
+  Patient "1" --> "*" Appointment
+  Appointment "1" --> "0..1" MedicalVisit
+  MedicalVisit "1" --> "*" Prescription
+  Doctor "*" --> "*" Department
