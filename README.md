@@ -1,66 +1,183 @@
-# Al Amroniya Medical Center
+# Al Amroniya Medical Center — Appointment Booking App
 
-تطبيق طبي بثلاث لغات للمريض والطبيب وإدارة المركز ومدير المنصة. يجمع هذا المستودع مصدر Android والويب وخادم Express وقاعدة PostgreSQL 17. بُني على مشروع V3 المرفق. يظل رقم التطبيق الداخلي 4.0.0، ويخص اسم v1.0.0 أول حزمة تسليم من هذا المستودع.
+**University graduation project · Academic demonstration version 4.2.0 · Fictional data only**
 
-![صفحة الدخول](docs/screenshots/login-ar.png)
+مركز العمرونية الطبي — تطبيق Android لحجز المواعيد الطبية بثلاث واجهات: المريض والطبيب والإدارة.
+اقرأ [القسم العربي](#بالعربية) في آخر الصفحة.
 
-## التشغيل
+An Android application (React Native + Expo + TypeScript) backed by a Node.js/Express
+REST API and a PostgreSQL database. One app serves three roles, each with its own
+dashboard and navigation. All screens show live data from the backend; there are
+no mock screens in the app.
 
-استخدم Node.js 24 وPostgreSQL 17. ثبّت الاعتمادات من جذر المشروع.
+| Patient | Doctor | Administrator |
+|---|---|---|
+| ![Patient home](docs/screenshots/app/02-patient-home.png) | ![Doctor home](docs/screenshots/app/03-doctor-home.png) | ![Admin home](docs/screenshots/app/04-admin-home.png) |
 
-```bash
-npm ci
-npm ci --prefix backend
-npm ci --prefix web
-npm ci --prefix mobile
-npm run build
+Screenshots are captured from the app's own screens (React Native Web rendering of the
+same source) against the real demo backend by `tests/e2e-workflow.mjs`.
+
+## Features by role
+
+**Patient** — register and sign in · browse doctors by specialty and search · doctor profile ·
+calendar of free times and "next available" · book · see status (pending, confirmed,
+rejected, cancelled, completed, no-show) with an Arabic explanation · reschedule · cancel ·
+notifications · personal health record (published visit reports).
+
+**Doctor** — dashboard with today's appointments and booking requests · accept or reject
+requests · confirm, undo confirmation, mark no-show, finalize a visit (diagnosis,
+prescription, vital signs) · weekly working hours, slot generation, single slots, leave ·
+own patients and their records.
+
+**Administrator** — dashboard with statistics and 14-day activity · manage users (create
+doctors/patients/admins, edit, deactivate) · manage medical specialties (departments) and
+link doctors · manage all appointments (filter by status, search, accept, reject,
+reschedule, cancel) · doctors' schedules · center information (phone, address, time zone) ·
+audit log.
+
+Security is enforced on the server, not only in the app: every route checks the role, a
+patient can only read and change their own appointments, a doctor only appointments in
+their own slots, and administrators cannot read clinical content. Double booking is
+prevented by a row lock, advisory locks and a unique index; a concurrent-booking test
+proves exactly one of two simultaneous requests wins.
+
+## Architecture
+
+```
+Android app (Expo / React Native)  ──HTTP(S) JSON──►  Express API (/api/v1)  ──►  PostgreSQL
+web/ (React + Vite admin & portal) ──────────────────►  same API, served by Express
 ```
 
-اضبط backend/.env محليًا وفق backend/.env.example. للترقية، خذ نسخة احتياطية واستخدم إعدادات القاعدة السابقة ثم نفّذ `npm --prefix backend run migrate`. للتثبيت على قاعدة جديدة جهّز كلمات البداية ونفّذ `npm --prefix backend run setup`. شغّل `npm --prefix backend start` ثم افتح http://localhost:4000 في بيئة التطوير. يقدّم الخادم نسخة الويب المجمّعة.
-
-يستخدم Android نفس الخادم. اختر عنوان الموقع المنشور عبر HTTPS من إعدادات الاتصال. لا يتطلب تغيير العنوان إعادة تثبيت التطبيق.
-
-| المجلد | المحتوى |
+| Folder | Contents |
 |---|---|
-| backend/ وdatabase/ | المصادقة والصلاحيات والمواعيد والزيارات والمرفقات والتقارير وترحيلات PostgreSQL |
-| mobile/ | تطبيق React Native وExpo مع إعدادات الاتصال والتقويمين واللغات الثلاث |
-| web/ | React وVite مع صفحات الأدوار الأربعة ولوحة إدارة المراكز |
-| tests/ | اختبارات API وقاعدة البيانات واستعادة النسخ والمتصفح والإعدادات |
-| scripts/ و.github/workflows/ | التشغيل والبناء والتوقيع والفحص الآلي وإعداد الإصدار |
-| docs/ | التقارير والرسوم وأدلة التشغيل والنتائج الفعلية |
+| `mobile/` | Android app. Screens: `src/app/index.tsx`; translations (ar/fa/en): `src/lib/i18n.ts` |
+| `backend/` | Express API: `auth.ts` (JWT + sessions), `scheduling.ts` (slots, booking, statuses), `admin.ts`, `clinical.ts`, `platform.ts` |
+| `database/` | SQL migrations `schema.sql`, `v2.sql`, `v4.sql`, `v5.sql`, `v6.sql` (applied in order, tracked in `schema_migrations`) |
+| `web/` | Browser version (React + Vite), served by the API |
+| `tests/` | API/database tests, release checks, end-to-end app workflow |
+| `scripts/` | `demo.mjs` (local demo), build and signing helpers |
+| `docs/` | Architecture, requirements, diagrams (`docs/diagrams/`), screenshots, test evidence, reports |
 
-## الأدلة والتقييم
+Main API endpoints for appointments: `GET /slots`, `POST /appointments` (book),
+`GET /appointments` (own, filters `status`, `doctor_id`), `POST /appointments/:id/cancel`,
+`/reschedule`, `/status` (confirmed, booked, no_show), `/reject`, and
+`POST /appointments/:id/record` (finalize visit). The database diagram is in
+[docs/diagrams/database-erd.svg](docs/diagrams/database-erd.svg).
 
-- [التشغيل وترقية V3](docs/RUN-AR.md) و[النشر على الإنترنت](docs/DEPLOY-AR.md)
-- [المستودع المستقل والفروع وإدارة الإصدار](docs/GITHUB-AR.md)
-- [بناء Android والتحقق من التوقيع](docs/ANDROID-AR.md)
-- [تقرير الاختبارات](docs/TEST-REPORT.md) و[حالة الإصدار](docs/RELEASE-STATUS.md)
-- [المتطلبات](docs/REQUIREMENTS.md) و[المعمارية](docs/ARCHITECTURE.md) و[مخطط قاعدة البيانات](docs/diagrams/database-erd.svg)
-- [تقرير التخرج بالفارسية](docs/reports/REPORT-FA.docx) و[نسخة نصية](docs/reports/REPORT-FA.md)
+## Run the demonstration (no internet server needed)
 
-تُنفَّذ الاختبارات في قاعدة مستقلة تحتوي كلمة test في اسمها. الدفع محاكاة، والإشعارات داخل التطبيق. لا يتضمن المشروع قاعدة بيانات تشغيلية أو بيانات مرضى أو مفاتيح إصدار. راجع حدود التحقق قبل الاعتماد على النسخة في بيئة طبية.
+Requirements: **Node.js 22 or 24** and **PostgreSQL 16 or 17** on one computer.
 
-## عرض Android دون إنترنت | Offline Android demo
+```bash
+git clone https://github.com/jafarjafar21392002-code/al-omraniya-medical-center-mobile.git
+cd al-omraniya-medical-center-mobile
+createdb amroniya_demo                         # once
+DB_USER=postgres DB_PASSWORD=yourpassword npm run demo
+```
 
-حمّل إصدار **v4.1.0** على هاتف ARM64 يعمل بنظام Android 7 أو أحدث. اختر
-**الوضع التجريبي**، ثم اضغط على المريض أو الطبيب أو الإدارة لتعبئة بيانات
-حساب العرض، واضغط **دخول تجريبي**. يعمل العرض دون عنوان خادم.
+`npm run demo` installs dependencies on first run, builds the API and website, applies the
+migrations, creates the center and administrator, loads the fictional demo data, and starts
+the server on port 4000. It prints the addresses to use, for example:
 
-Install **v4.1.0**, choose **Demo Mode**, and select a role to fill its demo
-sign-in fields. The demo keeps bookings locally and supports Arabic and English.
+```
+Website on this computer:  http://localhost:4000
+Android app server address (same Wi-Fi):  http://192.168.1.10:4000
+Android emulator on this computer:        http://10.0.2.2:4000
+```
 
-- [إصدار APK | APK release](https://github.com/jafarjafar21392002-code/al-omraniya-medical-center-mobile/releases/tag/v4.1.0)
-- [دليل العرض | Demo guide](docs/OFFLINE-DEMO.md)
-- [تقرير الاختبارات | Test report](docs/TEST-REPORT.md)
+On Windows PowerShell set the variables first: `$env:DB_USER="postgres"; $env:DB_PASSWORD="..."; npm run demo`.
 
-## الإصدار 4.0.0 | Release 4.0.0
+### Demo accounts (fictional)
 
-كان المصدر الكامل وAPK الإصدار 4.0.0 داخل الملف `Al-Amroniya-Final.zip` في
-المستودع. نُقلت ملفات المصدر من الأرشيف إلى المستودع كما هي، وبقي الأرشيف
-نفسه في سجل Git ضمن الالتزام `8e9faa5`. تقرير اختبارات الإصدار 4.0.0 موجود في
-[docs/TEST-REPORT-4.0.0.md](docs/TEST-REPORT-4.0.0.md).
+Password for every account: **`AcademicDemo2026!`**
 
-The full source that was shipped inside `Al-Amroniya-Final.zip` is now tracked
-directly in this repository, byte-identical to the archive. The archive itself,
-including the signed 4.0.0 APK, remains available in Git history at commit
-`8e9faa5`.
+| Role | E-mail |
+|---|---|
+| Administrator | `admin@amroniya.local` |
+| Doctor (family medicine) | `doctor.demo@amroniya.local` |
+| Doctor (cardiology / paediatrics / dermatology) | `cardio.demo@`, `pediatrics.demo@`, `derm.demo@amroniya.local` |
+| Patient | `patient.demo@amroniya.local`, `patient2.demo@amroniya.local` |
+
+### Install and connect the Android app
+
+1. Download the APK from [GitHub Releases](https://github.com/jafarjafar21392002-code/al-omraniya-medical-center-mobile/releases)
+   (or from the latest "Android release build" run under **Actions → Artifacts**).
+   Android 7.0 or newer; ARM64 phones and x86_64 emulators. If an older version of the app is
+   installed, uninstall it first (the demo build may be signed with a different key).
+2. Start the backend with `npm run demo` and keep the phone on the **same Wi-Fi** as the computer.
+   Allow Node.js through the computer's firewall on port 4000 if asked.
+3. Open the app → **متابعة** → **إعدادات الاتصال** → enter the address printed by the demo,
+   e.g. `http://192.168.1.10:4000` → **تحقق واحفظ**. The app checks `/api/v1/health` first.
+4. Sign in with a demo account.
+
+**Connectivity rules:** this academic demo build accepts plain HTTP only for private
+network addresses (`10.x`, `172.16–31.x`, `192.168.x`, `localhost`); any public server must
+use HTTPS. The backend runs in development mode for the demo; production mode (Docker +
+Caddy, see `docs/DEPLOY-AR.md`) requires HTTPS. No public server is deployed.
+
+### Suggested demonstration script
+
+1. Patient `patient2.demo` → الأطباء → choose a doctor → book the next free time → status **بانتظار التأكيد**.
+2. Doctor `pediatrics.demo` (or the booked doctor) → dashboard → **قبول الطلب** → status **مؤكد**.
+3. Patient → المواعيد shows the confirmation; **تغيير الموعد** moves it back to pending.
+4. Doctor → **رفض الطلب** → patient sees **مرفوض** with an explanation and a notification.
+5. Admin → المواعيد → filter by status; المستخدمون, الأقسام, statistics on the dashboard.
+
+## Testing
+
+| Suite | Command | Result (16 Dec 2026) |
+|---|---|---|
+| API + database (auth, roles, booking races, tenancy, statuses, reschedule, reject, migrations, backup) | `DB_NAME=amroniya_test npm test` | 52 of 54 passed. The 2 failures are one assertion that the server is PostgreSQL 17 (our run used 16) and its parent test. CI uses PostgreSQL 17. |
+| App workflow with three accounts through the app screens, live API | `node tests/e2e-workflow.mjs` (demo + Expo web running) | 13 of 13 passed |
+| Mobile type check / lint | `npm run typecheck:mobile`, `npm --prefix mobile run lint` | pass |
+| Android JavaScript bundle | `cd mobile && npx expo export --platform android` | pass |
+| Native APK build and signing | GitHub Actions workflow `android.yml` | see Releases / Actions |
+
+Details: [docs/TEST-REPORT-4.2.0.md](docs/TEST-REPORT-4.2.0.md). Earlier reports:
+[4.1.0](docs/TEST-REPORT.md), [4.0.0](docs/TEST-REPORT-4.0.0.md).
+
+## Building the APK
+
+GitHub Actions (`.github/workflows/android.yml`) builds a release APK for ARM64 and
+x86_64 on every push to `main` or a `claude/*` branch and attaches it to a GitHub
+release when a `v*` tag is pushed. If the repository secrets `AMRONIYA_KEYSTORE_BASE64`,
+`AMRONIYA_STORE_PASSWORD` and `AMRONIYA_KEY_ALIAS` hold the original release key, the APK
+is signed with it; otherwise it is signed with a one-off key labelled "Academic Demo".
+Local build steps are in [docs/ANDROID-AR.md](docs/ANDROID-AR.md).
+
+## Known limitations
+
+- Not tested on a physical Android device or emulator in this development environment
+  (no Android SDK/emulator available there); app screens were tested through React Native
+  Web with the same source code. Test on a device before the presentation.
+- Session persistence after closing the app uses Android SecureStore and is therefore not
+  exercised by the web-based test.
+- Notifications are in-app only (no push/SMS). Payments in the subscription module are simulated.
+- The original release signing key is not in the repository; see "Building the APK".
+- The older offline Demo Mode APK (v4.1.0) was built from source that is not in this repository.
+
+## AI-assisted development
+
+AI tools were used and their use is documented in
+[docs/ai-usage/log.md](docs/ai-usage/log.md): ChatGPT and Codex for earlier versions, and
+Claude (Anthropic) for version 4.2.0 (audit, appointment workflow, role dashboards,
+tests and documentation). All generated code was reviewed and verified with the tests above.
+
+---
+
+## بالعربية
+
+تطبيق Android لحجز المواعيد في مركز العمرونية الطبي، نسخة عرض جامعي ببيانات خيالية.
+يعمل التطبيق مع خادم Express وقاعدة PostgreSQL على حاسوب العرض دون نشر على الإنترنت.
+
+**التشغيل:** ثبّت Node.js وPostgreSQL، ثم نفّذ `createdb amroniya_demo` و`npm run demo`.
+يطبع الأمر عنوان الحاسوب مثل `http://192.168.1.10:4000`.
+
+**الهاتف:** ثبّت APK من صفحة Releases، واجعل الهاتف على شبكة Wi-Fi نفسها، ثم افتح
+«متابعة» ← «إعدادات الاتصال» وأدخل العنوان واضغط «تحقق واحفظ».
+
+**الحسابات:** كلمة المرور لجميع الحسابات `AcademicDemo2026!` —
+الإدارة `admin@amroniya.local`، الطبيب `doctor.demo@amroniya.local`، المريض `patient.demo@amroniya.local`.
+
+**حالات الموعد:** بانتظار التأكيد، مؤكد، مرفوض، ملغى، مكتمل، لم يحضر. تظهر الحالة نفسها
+للمريض والطبيب والإدارة لأنها تُقرأ من قاعدة البيانات نفسها.

@@ -2,10 +2,11 @@ name: Android release build
 on:
   workflow_dispatch:
   push:
-    branches: [main, develop]
+    branches: [main, develop, 'claude/**']
+    tags: ['v*']
     paths: ['mobile/**', 'scripts/android-*.gradle', '.github/workflows/android.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -37,13 +38,52 @@ jobs:
           EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
         run: >-
           ./gradlew :app:assembleRelease --no-daemon --no-build-cache --max-workers=2
-          -PreactNativeArchitectures=arm64-v8a -Pandroid.enableMinifyInReleaseBuilds=false
+          -PreactNativeArchitectures=arm64-v8a,x86_64 -Pandroid.enableMinifyInReleaseBuilds=false
           -Pkotlin.compiler.execution.strategy=in-process
           -I ../../scripts/android-architectures.gradle -I ../../scripts/android-low-memory.gradle
       - run: python3 scripts/verify-apk.py mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk
+      # Signing: the original release key, when its repository secrets exist;
+      # otherwise a key generated for this build and labelled as an academic
+      # demo key. A demo-signed APK cannot update an app signed with the
+      # original key: uninstall the old app first.
+      - name: Sign the APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.AMRONIYA_KEYSTORE_BASE64 }}
+          AMRONIYA_STORE_PASSWORD: ${{ secrets.AMRONIYA_STORE_PASSWORD }}
+          AMRONIYA_KEY_ALIAS: ${{ secrets.AMRONIYA_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./mobile/app.json').expo.version")
+          mkdir -p release "$RUNNER_TEMP/keys"
+          if [ -n "${KEYSTORE_BASE64:-}" ]; then
+            echo "Signing with the original release key from repository secrets"
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/keys/release.p12"
+            export AMRONIYA_KEYSTORE="$RUNNER_TEMP/keys/release.p12"
+            name="Al-Amroniya-$version.apk"
+          else
+            echo "No release key secret: signing with a one-off ACADEMIC DEMO key"
+            export AMRONIYA_KEYSTORE="$RUNNER_TEMP/keys/demo.p12" AMRONIYA_KEY_ALIAS=academic-demo
+            export AMRONIYA_STORE_PASSWORD=$(openssl rand -hex 24)
+            keytool -genkeypair -storetype PKCS12 -keystore "$AMRONIYA_KEYSTORE" -alias "$AMRONIYA_KEY_ALIAS" \
+              -keyalg RSA -keysize 3072 -validity 3650 -storepass "$AMRONIYA_STORE_PASSWORD" -keypass "$AMRONIYA_STORE_PASSWORD" \
+              -dname "CN=Al Amroniya Academic Demo, O=University project, C=XX"
+            name="Al-Amroniya-$version-academic-demo.apk"
+          fi
+          bash scripts/sign-apk.sh mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk "release/$name"
+          rm -rf "$RUNNER_TEMP/keys"
+          sha256sum "release/$name" > "release/$name.sha256"
       - uses: actions/upload-artifact@v4
         with:
-          name: android-arm64-unsigned-for-local-signing
-          path: mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          name: android-apk
+          path: release/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
+      - name: Attach the APK to the GitHub release for this tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || \
+            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME (academic demo)" \
+              --notes "Academic demonstration build with fictional data. See README for installation and backend setup."
+          gh release upload "$GITHUB_REF_NAME" release/* --clobber

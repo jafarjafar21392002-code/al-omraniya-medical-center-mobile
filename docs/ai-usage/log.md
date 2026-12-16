@@ -22,3 +22,31 @@ GitHub destination selection was corrected after a read-only check showed the or
 ## Android delivery on 14 December 2026
 
 The resumed local ARM64 release build succeeded. The signed artifact passed APK Signature Scheme v2 and v3 verification, alignment, CRC and embedded Hermes checks. The release checker was tested with a matching and a mismatched fingerprint. No physical device or emulator was available. The project owner will handle the GitHub upload from the transferred files.
+
+## Version 4.2.0 — 16 December 2026 (Claude, Anthropic)
+
+Tool: Claude (Opus model) running as a coding agent with shell access to a
+cloud Linux container, working on the GitHub repository.
+
+Tasks assisted: read-only audit of the repository and the delivery ZIP; moving
+the source from the ZIP into Git with checksum verification; migration `v6.sql`
+and endpoints for rescheduling, appointment statuses, accept/reject and filters;
+Android changes (session persistence with refresh tokens, role dashboards,
+booking screen, status badges and Arabic messages, local-network demo mode);
+the local demo script and fictional seed data; new automated tests; README,
+test report and CI signing/release steps.
+
+Strengths observed: fast reading of a large single-file screen and the SQL
+schema; consistent changes across backend, app, web and tests; writing tests
+that caught a real crash (notifications screen) and React lint violations.
+
+Limitations observed: no Android SDK or emulator in the environment, so the
+native APK could not be built or installed there; GitHub write access was
+refused, so work was kept in local commits and a Git bundle until access was
+fixed; the agent cannot see the screen of a real phone, so device testing
+remains a manual step.
+
+Review and testing: every change was type-checked and linted, the API suite was
+run against a real PostgreSQL database, the end-to-end workflow drove the app
+screens against the live API with three accounts, and screenshots were inspected.
+Results are in TEST-REPORT-4.2.0.md; nothing is reported as passed that was not run.
