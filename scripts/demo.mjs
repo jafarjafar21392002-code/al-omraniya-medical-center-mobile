@@ -43,6 +43,9 @@ const env = {
   ADMIN_PASSWORD: DEMO_PASSWORD,
   DEMO_PASSWORD,
   TRUST_PROXY: "0",
+  // Lets the Expo web preview (port 8081) call the API during development.
+  CORS_ORIGINS:
+    process.env.CORS_ORIGINS || "http://localhost:8081,http://localhost:5173",
 };
 const npm = process.platform === "win32" ? "npm.cmd" : "npm";
 function run(cmd, args, cwd = root) {

@@ -31,12 +31,29 @@ import { getRefresh, getToken, setRefresh, setToken } from "../lib/session";
 const LAN = Constants.expoConfig?.extra?.allowLanHttp === true;
 const SESSION_KEY = "amroniya.session";
 const ACTIVE = ["booked", "confirmed"];
+// "booked" is shown to everyone as a pending request until the doctor accepts
+// it; a cancellation with reason "rejected" is shown as rejected.
+const statusKey = (x: any) =>
+  x.status === "booked"
+    ? "pending"
+    : x.status === "cancelled" && x.cancel_reason === "rejected"
+      ? "rejected"
+      : x.status;
+const STATUS_KEYS = [
+  "pending",
+  "confirmed",
+  "completed",
+  "rejected",
+  "cancelled",
+  "no_show",
+];
 const STATUS_COLORS: Record<string, string> = {
-  booked: "#1f6f8b",
+  pending: "#b7791f",
   confirmed: "#14766b",
-  completed: "#4b7d3a",
+  completed: "#2f6f9f",
+  rejected: "#b4432a",
   cancelled: "#7a828c",
-  no_show: "#b4532a",
+  no_show: "#8b3a62",
 };
 function afterDays(days: number) {
   return new Date(Date.now() + days * 86400000).toISOString();
@@ -62,6 +79,17 @@ export default function Home() {
       web: "account_circle",
     },
     platform: { ios: "building.2", android: "domain", web: "domain" },
+    doctors: {
+      ios: "stethoscope",
+      android: "medical_services",
+      web: "medical_services",
+    },
+    schedule: { ios: "clock", android: "schedule", web: "schedule" },
+    departments: {
+      ios: "square.grid.2x2",
+      android: "category",
+      web: "category",
+    },
   };
   const system = useColorScheme(),
     params = useLocalSearchParams<{ tab?: string }>(),
@@ -229,6 +257,7 @@ export default function Home() {
         I(await api("/appointments"));
         if (["doctor", "admin"].includes(user.role))
           ST((await api("/stats"))[0]);
+        if (user.role === "patient") DEP(await api("/departments"));
       }
     } else if (next === "doctors") {
       DR(await api("/doctors"));
@@ -297,7 +326,12 @@ export default function Home() {
   useEffect(() => {
     queueMicrotask(() => synchronizeScreen());
   }, [tab, user?.id]);
-  const nav = (next: string) => router.setParams({ tab: next });
+  // Clear the previous screen's rows first so a screen never renders rows of
+  // another type (for example appointments on the notifications screen).
+  const nav = (next: string) => {
+    if (next !== tab) I([]);
+    router.setParams({ tab: next });
+  };
   const button = (label: string, fn: () => void, secondary = false) => (
     <Pressable
       accessibilityRole="button"
@@ -365,6 +399,16 @@ export default function Home() {
           { text: t("back"), style: "cancel" },
           { text: t("save"), onPress: () => void run(fn) },
         ]);
+  const setStatus = (x: any, status: string) =>
+    confirm(async () => {
+      await api(`/appointments/${x.id}/status`, { status });
+      await load();
+    });
+  const reject = (x: any) =>
+    confirm(async () => {
+      await api(`/appointments/${x.id}/reject`, {});
+      await load();
+    });
   async function openRecord(p: any) {
     PT(p);
     REC(await api("/medical-records/" + p.id));
@@ -695,6 +739,231 @@ export default function Home() {
       : []),
     "profile",
   ];
+  const primary =
+    user?.role === "patient"
+      ? ["home", "doctors", "appointments", "records", "profile"]
+      : user?.role === "doctor"
+        ? ["home", "appointments", "schedule", "patients", "profile"]
+        : user?.role === "admin"
+          ? ["home", "appointments", "users", "departments", "profile"]
+          : ["home", "platform", "profile"];
+  const secondary = menu.filter((v) => !primary.includes(v));
+  const badge = (x: any) => {
+    const k = statusKey(x);
+    return (
+      <Text
+        style={[s.badge, { backgroundColor: STATUS_COLORS[k] || "#7a828c" }]}
+      >
+        {t(k)}
+      </Text>
+    );
+  };
+  const tiles = (keys: string[], source: any) => (
+    <View style={s.grid}>
+      {keys.map((k) => (
+        <View
+          key={k}
+          style={[s.stat, keys.length % 3 !== 0 && { flexBasis: "45%" }]}
+        >
+          <Text style={s.statValue}>{String(source?.[k] ?? 0)}</Text>
+          <Text style={s.statLabel}>{t(k)}</Text>
+        </View>
+      ))}
+    </View>
+  );
+  const apptRow = (x: any, actions?: React.ReactNode) =>
+    card(
+      <>
+        <View style={[s.row, { justifyContent: "space-between" }]}>
+          <View style={{ flex: 1, gap: 4 }}>
+            {title(user.role === "doctor" ? x.patient : x.doctor)}
+            {user.role !== "doctor" && x.specialty ? text(x.specialty) : null}
+            {user.role === "admin"
+              ? text(t("patient") + ": " + x.patient)
+              : null}
+            {text(date(x.starts_at))}
+          </View>
+          {badge(x)}
+        </View>
+        {actions}
+      </>,
+      x.id,
+    );
+  // Rows of the previous screen stay in `items` until the next load finishes.
+  const appointmentsOnly = items.filter((x) => x.status && x.starts_at);
+  const upcomingItems = appointmentsOnly
+    .filter((x) => new Date(x.starts_at) > new Date())
+    .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
+  const isToday = (v: string) => localDay(new Date(v)) === localDay(new Date());
+  function renderHome() {
+    if (user.role === "superadmin")
+      return card(
+        <>
+          {title(t("centers") + " · " + items.length)}
+          {text(
+            t("active_centers") + " · " + items.filter((c) => c.active).length,
+          )}
+          {text(
+            t("inactive_centers") +
+              " · " +
+              items.filter((c) => !c.active).length,
+          )}
+          {button("platform", () => nav("platform"))}
+        </>,
+      );
+    if (user.role === "patient") {
+      const next = upcomingItems.find((x) => ACTIVE.includes(x.status));
+      return (
+        <>
+          <View style={s.hero}>
+            <Text style={s.heroTitle}>{t("welcome") + "، " + user.name}</Text>
+            <Text style={s.heroText}>{t("patient_home_hint")}</Text>
+            {button("find_doctor", () => nav("doctors"), true)}
+          </View>
+          {title(t("next_appointment"))}
+          {next
+            ? apptRow(
+                next,
+                <>
+                  {text(t("msg_" + statusKey(next)))}
+                  {button("appointments", () => nav("appointments"), true)}
+                </>,
+              )
+            : card(text(t("no_upcoming")))}
+          {deps.some((d) => d.active) && (
+            <>
+              {title(t("specialties"))}
+              <View style={s.grid}>
+                {deps
+                  .filter((d) => d.active)
+                  .map((d) => (
+                    <Pressable
+                      key={d.id}
+                      accessibilityRole="button"
+                      style={s.tile}
+                      onPress={() => {
+                        DE(String(d.id));
+                        nav("doctors");
+                      }}
+                    >
+                      <Text style={s.tileText}>{d.name}</Text>
+                    </Pressable>
+                  ))}
+              </View>
+            </>
+          )}
+        </>
+      );
+    }
+    if (user.role === "doctor") {
+      const pending = upcomingItems.filter((x) => x.status === "booked");
+      const today = appointmentsOnly
+        .filter((x) => ACTIVE.includes(x.status) && isToday(x.starts_at))
+        .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
+      const later = upcomingItems
+        .filter((x) => x.status === "confirmed" && !isToday(x.starts_at))
+        .slice(0, 5);
+      return (
+        <>
+          <View style={s.hero}>
+            <Text style={s.heroTitle}>{t("welcome") + "، " + user.name}</Text>
+            <Text style={s.heroText}>{t("doctor_home_hint")}</Text>
+          </View>
+          {tiles(["today", "pending", "confirmed", "patients"], stats)}
+          {title(t("pending_requests") + " · " + pending.length)}
+          {pending.length
+            ? pending.map((x) =>
+                apptRow(
+                  x,
+                  <View style={s.row}>
+                    {button("accept", () => setStatus(x, "confirmed"))}
+                    {button("reject", () => reject(x), true)}
+                  </View>,
+                ),
+              )
+            : card(text(t("no_pending")))}
+          {title(t("today_schedule"))}
+          {today.length
+            ? today.map((x) => apptRow(x))
+            : card(text(t("no_today")))}
+          {later.length > 0 && title(t("upcoming"))}
+          {later.map((x) => apptRow(x))}
+          {button("manage_schedule", () => nav("schedule"), true)}
+        </>
+      );
+    }
+    return (
+      <>
+        <View style={s.hero}>
+          <Text style={s.heroTitle}>{t("welcome") + "، " + user.name}</Text>
+          <Text style={s.heroText}>{t("admin_home_hint")}</Text>
+        </View>
+        {tiles(
+          [
+            "doctors",
+            "patients",
+            "appointments",
+            "today",
+            "pending",
+            "confirmed",
+            "completed",
+            "cancelled",
+            "no_show",
+          ],
+          stats,
+        )}
+        {stats?.trend?.length > 0 &&
+          card(
+            <>
+              {title(t("stats"))}
+              {stats.trend.map((x: any) => (
+                <View key={x.day} style={s.row}>
+                  <Text style={[s.text, { width: 110 }]}>
+                    {formatDate(x.day, lang, calendar, false)}
+                  </Text>
+                  <View
+                    style={{
+                      height: 12,
+                      borderRadius: 6,
+                      width: Math.max(
+                        6,
+                        (x.count /
+                          Math.max(...stats.trend.map((y: any) => y.count))) *
+                          150,
+                      ),
+                      backgroundColor: "#38aa91",
+                    }}
+                  />
+                  {text(String(x.count))}
+                </View>
+              ))}
+            </>,
+          )}
+        {title(t("quick_actions"))}
+        <View style={s.grid}>
+          {[
+            "appointments",
+            "users",
+            "departments",
+            "schedule",
+            "settings",
+            "stats",
+          ].map((v) => (
+            <Pressable
+              key={v}
+              accessibilityRole="button"
+              style={s.tile}
+              onPress={() => nav(v)}
+            >
+              <Text style={s.tileText}>{t(v)}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {title(t("recent_appointments"))}
+        {appointmentsOnly.slice(0, 5).map((x) => apptRow(x))}
+      </>
+    );
+  }
   if (!preferencesLoaded || restoring) return <ActivityIndicator />;
   return (
     <SafeAreaView
@@ -708,9 +977,27 @@ export default function Home() {
           />
           <View style={{ flex: 1 }}>
             {title(t("brand"))}
-            {text(t("care"))}
+            {text(user ? t(user.role) + " · " + user.name : t("care"))}
             <Text style={s.demoTag}>{t("demo")}</Text>
           </View>
+          {user && user.role !== "superadmin" && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("notifications")}
+              onPress={() => nav("notifications")}
+              style={s.iconButton}
+            >
+              <SymbolView
+                name={{
+                  ios: "bell",
+                  android: "notifications",
+                  web: "notifications",
+                }}
+                size={24}
+                tintColor={dark ? "#a0e4d1" : "#14766b"}
+              />
+            </Pressable>
+          )}
         </View>
       </View>
       <ScrollView
@@ -728,25 +1015,27 @@ export default function Home() {
           ) : undefined
         }
       >
-        <View style={s.row}>
-          {(["ar", "fa", "en"] as Language[]).map((v) => (
-            <Pressable
-              key={v}
-              onPress={() => L(v)}
-              style={[s.chip, lang === v && s.selected]}
-            >
-              <Text style={s.text}>
-                {v === "ar" ? "العربية" : v === "fa" ? "فارسی" : "English"}
-              </Text>
-            </Pressable>
-          ))}
-          {button(dark ? "Light" : "Dark", () => D(!dark), true)}
-          {button(
-            calendar === "gregory" ? "persian" : "gregory",
-            () => C(calendar === "gregory" ? "persian" : "gregory"),
-            true,
-          )}
-        </View>
+        {(!user || tab === "profile") && (
+          <View style={s.row}>
+            {(["ar", "fa", "en"] as Language[]).map((v) => (
+              <Pressable
+                key={v}
+                onPress={() => L(v)}
+                style={[s.chip, lang === v && s.selected]}
+              >
+                <Text style={s.text}>
+                  {v === "ar" ? "العربية" : v === "fa" ? "فارسی" : "English"}
+                </Text>
+              </Pressable>
+            ))}
+            {button(dark ? "Light" : "Dark", () => D(!dark), true)}
+            {button(
+              calendar === "gregory" ? "persian" : "gregory",
+              () => C(calendar === "gregory" ? "persian" : "gregory"),
+              true,
+            )}
+          </View>
+        )}
         {message
           ? card(
               <Text accessibilityRole="alert" style={s.message}>
@@ -811,123 +1100,48 @@ export default function Home() {
           </>
         ) : (
           <>
-            {card(
-              <>
-                {title(t("welcome") + "، " + user.name)}
-                {text(t(user.role))}
-                {button(
-                  "logout",
-                  () =>
-                    void run(async () => {
-                      try {
-                        await api("/auth/logout", {});
-                      } finally {
-                        clearSession();
-                      }
-                    }),
-                  true,
-                )}
-              </>,
-            )}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={s.row}
-            >
-              {menu.map((v) => (
-                <Pressable
-                  accessibilityRole="tab"
-                  disabled={busy}
-                  accessibilityState={{ selected: tab === v }}
-                  key={v}
-                  style={[s.chip, tab === v && s.selected]}
-                  onPress={() => nav(v)}
-                >
-                  <Text style={s.text}>{t(v)}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-            {title(t(tab))}
-            {tab === "home" && (
-              <>
-                {user.role === "superadmin" &&
-                  card(
-                    <>
-                      {title(t("centers") + " · " + items.length)}
-                      {text(
-                        t("active_centers") +
-                          " · " +
-                          items.filter((c) => c.active).length,
-                      )}
-                      {text(
-                        t("inactive_centers") +
-                          " · " +
-                          items.filter((c) => !c.active).length,
-                      )}
-                      {button("platform", () => nav("platform"))}
-                    </>,
+            {tab === "profile" &&
+              card(
+                <>
+                  {text(t("signed_in_as"))}
+                  {title(user.name)}
+                  {text(t(user.role))}
+                  {button(
+                    "logout",
+                    () =>
+                      void run(async () => {
+                        try {
+                          await api("/auth/logout", {});
+                        } finally {
+                          clearSession();
+                        }
+                      }),
+                    true,
                   )}
-                {stats &&
-                  card(
-                    <>
-                      {title(t("stats"))}
-                      {[
-                        "appointments",
-                        "completed",
-                        "cancelled",
-                        "doctors",
-                        "patients",
-                      ].map((k) => (
-                        <View key={k} style={s.row}>
-                          {text(t(k))}
-                          {title(String(stats[k] || 0))}
-                        </View>
-                      ))}
-                      {stats.trend?.map((x: any) => (
-                        <View key={x.day} style={s.row}>
-                          {text(formatDate(x.day, lang, calendar, false))}
-                          <View
-                            style={{
-                              height: 12,
-                              width: Math.max(
-                                4,
-                                (x.count /
-                                  Math.max(
-                                    ...stats.trend.map((s: any) => s.count),
-                                  )) *
-                                  120,
-                              ),
-                              backgroundColor: "#38aa91",
-                            }}
-                          />
-                          {text(String(x.count))}
-                        </View>
-                      ))}
-                    </>,
-                  )}
-                {items
-                  .filter(
-                    (x) =>
-                      x.starts_at &&
-                      new Date(x.starts_at) > new Date() &&
-                      ACTIVE.includes(x.status),
-                  )
-                  .slice(0, 5)
-                  .map((x) =>
-                    card(
-                      <>
-                        {title(user.role === "doctor" ? x.patient : x.doctor)}
-                        {text(date(x.starts_at))}
-                        {text(t(x.status))}
-                      </>,
-                      x.id,
-                    ),
-                  )}
-                {user.role === "patient" &&
-                  button("book", () => nav("doctors"))}
-              </>
-            )}
-            {tab === "doctors" && (
+                </>,
+              )}
+            {tab === "profile" &&
+              secondary.length > 0 &&
+              card(
+                <>
+                  {title(t("more"))}
+                  <View style={s.grid}>
+                    {secondary.map((v) => (
+                      <Pressable
+                        key={v}
+                        accessibilityRole="button"
+                        onPress={() => nav(v)}
+                        style={s.tile}
+                      >
+                        <Text style={s.tileText}>{t(v)}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </>,
+              )}
+            {tab !== "home" && title(t(tab))}
+            {tab === "home" && renderHome()}
+            {tab === "doctors" && !selected && (
               <>
                 <TextInput
                   style={s.input}
@@ -938,14 +1152,20 @@ export default function Home() {
                   onChangeText={SEARCH}
                 />
                 <ScrollView horizontal contentContainerStyle={s.row}>
-                  {button("all", () => DE(""), true)}
-                  {deps
+                  {[{ id: "", name: t("all"), active: true }, ...deps]
                     .filter((d) => d.active)
                     .map((d) => (
                       <Pressable
-                        key={d.id}
+                        key={d.id || "all"}
+                        accessibilityRole="button"
+                        accessibilityState={{
+                          selected: department === String(d.id),
+                        }}
                         onPress={() => DE(String(d.id))}
-                        style={s.chip}
+                        style={[
+                          s.chip,
+                          department === String(d.id) && s.selected,
+                        ]}
                       >
                         <Text style={s.text}>{d.name}</Text>
                       </Pressable>
@@ -960,57 +1180,109 @@ export default function Home() {
                       (!department ||
                         d.department_ids.includes(Number(department))),
                   )
-                  .map((d) =>
-                    card(
+                  .map((d) => {
+                    const free = items.filter((x) => x.doctor_id === d.id);
+                    return card(
                       <>
                         {title(d.name)}
                         {text(d.specialty)}
-                        {text(d.bio)}
-                        {text(d.phone || "")}
-                        {button("view", () => SD(d), true)}
+                        {text(
+                          free.length
+                            ? t("next_free") + ": " + date(free[0].starts_at)
+                            : t("no_free_slots"),
+                        )}
+                        {button("view", () => {
+                          SD(d);
+                          if (free.length)
+                            DAY(localDay(new Date(free[0].starts_at)));
+                        })}
                       </>,
                       d.id,
-                    ),
-                  )}
-                {card(
-                  <ClinicCalendar
-                    value={day}
-                    onChange={DAY}
-                    lang={lang}
-                    calendar={calendar}
-                    color={dark ? "#e4f5f0" : "#153d3a"}
-                  />,
-                )}
-                {selected &&
-                  card(
-                    <>
-                      {title(selected.name)}
-                      {items
-                        .filter(
-                          (s) =>
-                            s.doctor_id === selected.id &&
-                            localDay(new Date(s.starts_at)) === day,
-                        )
-                        .map((x) => (
+                    );
+                  })}
+              </>
+            )}
+            {tab === "doctors" &&
+              selected &&
+              (() => {
+                const free = items.filter((x) => x.doctor_id === selected.id);
+                const onDay = free.filter(
+                  (x) => localDay(new Date(x.starts_at)) === day,
+                );
+                const book = (x: any) =>
+                  confirm(async () => {
+                    await api("/appointments", { slot_id: x.id });
+                    SD(null);
+                    M(t("msg_pending"));
+                    nav("appointments");
+                  });
+                return (
+                  <>
+                    {button("back", () => SD(null), true)}
+                    <View style={s.hero}>
+                      <Text style={s.heroTitle}>{selected.name}</Text>
+                      <Text style={s.heroText}>{selected.specialty}</Text>
+                      {selected.bio ? (
+                        <Text style={s.heroText}>{selected.bio}</Text>
+                      ) : null}
+                      {selected.phone ? (
+                        <Text style={s.heroText}>{selected.phone}</Text>
+                      ) : null}
+                    </View>
+                    {title(t("slots"))}
+                    {card(
+                      <ClinicCalendar
+                        value={day}
+                        onChange={DAY}
+                        lang={lang}
+                        calendar={calendar}
+                        color={dark ? "#e4f5f0" : "#153d3a"}
+                      />,
+                    )}
+                    {onDay.length ? (
+                      <View style={s.grid}>
+                        {onDay.map((x) => (
                           <Pressable
                             key={x.id}
-                            style={s.button}
-                            onPress={() =>
-                              confirm(async () => {
-                                await api("/appointments", { slot_id: x.id });
-                                nav("appointments");
-                              })
-                            }
+                            accessibilityRole="button"
+                            style={[s.button, s.slot]}
+                            disabled={busy}
+                            onPress={() => book(x)}
                           >
                             <Text style={s.buttonText}>
-                              {date(x.starts_at)}
+                              {new Intl.DateTimeFormat(lang, {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              }).format(new Date(x.starts_at))}
                             </Text>
                           </Pressable>
                         ))}
-                    </>,
-                  )}
-              </>
-            )}
+                      </View>
+                    ) : (
+                      card(text(t("no_slots_day")))
+                    )}
+                    {free.length > 0 && title(t("next_free"))}
+                    {free.slice(0, 4).map((x) => (
+                      <Pressable
+                        key={"n" + x.id}
+                        accessibilityRole="button"
+                        style={[s.button, s.secondary]}
+                        disabled={busy}
+                        onPress={() => book(x)}
+                      >
+                        <Text
+                          style={[
+                            s.buttonText,
+                            { color: dark ? "#ceeee3" : "#14665e" },
+                          ]}
+                        >
+                          {date(x.starts_at)}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </>
+                );
+              })()}
             {tab === "appointments" && (
               <>
                 {user.role !== "patient" && (
@@ -1024,14 +1296,7 @@ export default function Home() {
                   />
                 )}
                 <ScrollView horizontal contentContainerStyle={s.row}>
-                  {[
-                    "",
-                    "booked",
-                    "confirmed",
-                    "completed",
-                    "no_show",
-                    "cancelled",
-                  ].map((v) => (
+                  {["", ...STATUS_KEYS].map((v) => (
                     <Pressable
                       key={v || "all"}
                       accessibilityRole="button"
@@ -1042,7 +1307,9 @@ export default function Home() {
                       <Text style={s.text}>
                         {t(v || "all") +
                           " · " +
-                          items.filter((x) => !v || x.status === v).length}
+                          appointmentsOnly.filter(
+                            (x) => !v || statusKey(x) === v,
+                          ).length}
                       </Text>
                     </Pressable>
                   ))}
@@ -1079,11 +1346,11 @@ export default function Home() {
                       {button("back", () => MV(null), true)}
                     </>,
                   )}
-                {!items.length && card(text(t("no_appointments")))}
-                {items
+                {!appointmentsOnly.length && card(text(t("no_appointments")))}
+                {appointmentsOnly
                   .filter(
                     (x) =>
-                      (!statusFilter || x.status === statusFilter) &&
+                      (!statusFilter || statusKey(x) === statusFilter) &&
                       (!search ||
                         (x.doctor + " " + x.patient)
                           .toLowerCase()
@@ -1092,12 +1359,7 @@ export default function Home() {
                   .map((x) => {
                     const active = ACTIVE.includes(x.status),
                       started = new Date(x.starts_at) <= new Date(),
-                      staff = ["doctor", "admin"].includes(user.role),
-                      setStatus = (status: string) =>
-                        confirm(async () => {
-                          await api(`/appointments/${x.id}/status`, { status });
-                          await load();
-                        });
+                      staff = ["doctor", "admin"].includes(user.role);
                     return card(
                       <>
                         {title(user.role === "doctor" ? x.patient : x.doctor)}
@@ -1115,87 +1377,91 @@ export default function Home() {
                             t("minutes"),
                         )}
                         <View style={s.row}>
-                          <Text
-                            style={[
-                              s.badge,
-                              {
-                                backgroundColor:
-                                  STATUS_COLORS[x.status] || "#7a828c",
-                              },
-                            ]}
-                          >
-                            {t(x.status)}
-                          </Text>
+                          {badge(x)}
                           {x.reschedule_count > 0
                             ? text(t("rescheduled") + " ×" + x.reschedule_count)
                             : null}
                         </View>
-                        {active &&
-                          !started &&
-                          ["patient", "admin"].includes(user.role) &&
-                          button(
-                            "reschedule",
-                            () =>
-                              void run(async () => {
-                                FS(
-                                  await api("/slots?doctor_id=" + x.doctor_id),
-                                );
-                                MV(x);
-                              }),
-                            true,
-                          )}
-                        {staff &&
-                          x.status === "booked" &&
-                          button("confirm_appointment", () =>
-                            setStatus("confirmed"),
-                          )}
-                        {staff &&
-                          x.status === "confirmed" &&
-                          button("unconfirm", () => setStatus("booked"), true)}
-                        {staff &&
-                          active &&
-                          started &&
-                          button(
-                            "mark_no_show",
-                            () => setStatus("no_show"),
-                            true,
-                          )}
-                        {staff &&
-                          x.status === "no_show" &&
-                          button(
-                            "restore_booking",
-                            () => setStatus("booked"),
-                            true,
-                          )}
-                        {active &&
-                          button(
-                            "cancel",
-                            () =>
-                              confirm(async () => {
-                                await api(`/appointments/${x.id}/cancel`, {});
-                                await load();
-                              }),
-                            true,
-                          )}
-                        {user.role === "doctor" &&
-                          active &&
-                          started &&
-                          button(
-                            "finalize",
-                            () =>
-                              void run(async () => {
-                                AP({
-                                  ...x,
-                                  draft: await api(
-                                    `/appointments/${x.id}/draft`,
-                                  ),
-                                });
-                                await openRecord({
-                                  id: x.patient_id,
-                                  name: x.patient,
-                                });
-                              }),
-                          )}
+                        {text(t("msg_" + statusKey(x)))}
+                        <View style={s.actions}>
+                          {user.role === "patient" &&
+                            ["rejected", "cancelled"].includes(statusKey(x)) &&
+                            button("find_doctor", () => nav("doctors"), true)}
+                          {active &&
+                            !started &&
+                            ["patient", "admin"].includes(user.role) &&
+                            button(
+                              "reschedule",
+                              () =>
+                                void run(async () => {
+                                  FS(
+                                    await api(
+                                      "/slots?doctor_id=" + x.doctor_id,
+                                    ),
+                                  );
+                                  MV(x);
+                                }),
+                              true,
+                            )}
+                          {staff &&
+                            x.status === "booked" &&
+                            button("accept", () => setStatus(x, "confirmed"))}
+                          {staff &&
+                            x.status === "booked" &&
+                            !started &&
+                            button("reject", () => reject(x), true)}
+                          {staff &&
+                            x.status === "confirmed" &&
+                            button(
+                              "unconfirm",
+                              () => setStatus(x, "booked"),
+                              true,
+                            )}
+                          {staff &&
+                            active &&
+                            started &&
+                            button(
+                              "mark_no_show",
+                              () => setStatus(x, "no_show"),
+                              true,
+                            )}
+                          {staff &&
+                            x.status === "no_show" &&
+                            button(
+                              "restore_booking",
+                              () => setStatus(x, "booked"),
+                              true,
+                            )}
+                          {active &&
+                            button(
+                              "cancel",
+                              () =>
+                                confirm(async () => {
+                                  await api(`/appointments/${x.id}/cancel`, {});
+                                  await load();
+                                }),
+                              true,
+                            )}
+                          {user.role === "doctor" &&
+                            active &&
+                            started &&
+                            button(
+                              "finalize",
+                              () =>
+                                void run(async () => {
+                                  AP({
+                                    ...x,
+                                    draft: await api(
+                                      `/appointments/${x.id}/draft`,
+                                    ),
+                                  });
+                                  await openRecord({
+                                    id: x.patient_id,
+                                    name: x.patient,
+                                  });
+                                }),
+                            )}
+                        </View>
                       </>,
                       x.id,
                     );
@@ -1973,18 +2239,7 @@ export default function Home() {
       </ScrollView>
       {user && (
         <View style={s.bottom}>
-          {[
-            "home",
-            ...(user.role === "superadmin" ? [] : ["appointments"]),
-            user.role === "admin"
-              ? "users"
-              : user.role === "doctor"
-                ? "patients"
-                : user.role === "superadmin"
-                  ? "platform"
-                  : "records",
-            "profile",
-          ].map((v) => (
+          {primary.map((v) => (
             <Pressable
               accessibilityRole="tab"
               disabled={busy}
@@ -1998,7 +2253,9 @@ export default function Home() {
                 size={22}
                 tintColor={dark ? "#a0e4d1" : "#14766b"}
               />
-              <Text style={s.text}>{t(v)}</Text>
+              <Text style={s.bottomText} numberOfLines={1}>
+                {t(v)}
+              </Text>
             </Pressable>
           ))}
         </View>
@@ -2037,6 +2294,57 @@ const styles = (dark: boolean) =>
       color: dark ? "#e4f5f0" : "#153d3a",
     },
     text: { fontSize: 14, lineHeight: 22, color: dark ? "#c0d8d1" : "#425c59" },
+    iconButton: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: dark ? "#19332f" : "#e3f3ee",
+    },
+    hero: {
+      backgroundColor: "#14766b",
+      borderRadius: 18,
+      padding: 20,
+      gap: 10,
+    },
+    heroTitle: { color: "white", fontSize: 22, fontWeight: "800" },
+    heroText: { color: "#d8f3ea", fontSize: 15, lineHeight: 23 },
+    grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+    actions: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+    slot: { flexBasis: "30%", flexGrow: 1 },
+    tile: {
+      flexGrow: 1,
+      flexBasis: "45%",
+      minHeight: 56,
+      borderRadius: 14,
+      padding: 14,
+      justifyContent: "center",
+      backgroundColor: dark ? "#19332f" : "white",
+      borderWidth: 1,
+      borderColor: dark ? "#35574a" : "#dce9e7",
+    },
+    tileText: {
+      fontSize: 15,
+      fontWeight: "700",
+      color: dark ? "#e4f5f0" : "#153d3a",
+    },
+    stat: {
+      flexGrow: 1,
+      flexBasis: "30%",
+      borderRadius: 14,
+      padding: 12,
+      gap: 2,
+      backgroundColor: dark ? "#19332f" : "white",
+      borderWidth: 1,
+      borderColor: dark ? "#35574a" : "#dce9e7",
+    },
+    statValue: {
+      fontSize: 24,
+      fontWeight: "800",
+      color: dark ? "#a0e4d1" : "#14766b",
+    },
+    statLabel: { fontSize: 13, color: dark ? "#c0d8d1" : "#425c59" },
     badge: {
       color: "white",
       fontSize: 13,
@@ -2098,9 +2406,15 @@ const styles = (dark: boolean) =>
     },
     bottomItem: {
       flex: 1,
-      paddingVertical: 14,
+      paddingVertical: 10,
       alignItems: "center",
+      gap: 2,
       borderRadius: 10,
+    },
+    bottomText: {
+      fontSize: 11,
+      fontWeight: "600",
+      color: dark ? "#c0d8d1" : "#425c59",
     },
     message: {
       color: dark ? "#ffcb94" : "#8c4c15",

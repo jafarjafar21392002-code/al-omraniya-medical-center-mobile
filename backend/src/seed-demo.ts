@@ -12,33 +12,41 @@ const doctors = [
     email: "doctor.demo@amroniya.local",
     specialty: "طب الأسرة",
     phone: "0000-100-001",
-    bio: "طبيبة أسرة (شخصية خيالية للعرض الجامعي). Family physician — fictional demo profile.",
+    bio: "طبيبة أسرة تهتم بالمتابعة الدورية والوقاية. شخصية خيالية للعرض الجامعي.",
   },
   {
     name: "د. رامي علي",
     email: "cardio.demo@amroniya.local",
     specialty: "القلب",
     phone: "0000-100-002",
-    bio: "اختصاصي أمراض القلب (شخصية خيالية). Cardiologist — fictional demo profile.",
+    bio: "اختصاصي أمراض القلب وضغط الدم. شخصية خيالية للعرض الجامعي.",
   },
   {
     name: "د. هالة سليمان",
     email: "pediatrics.demo@amroniya.local",
     specialty: "طب الأطفال",
     phone: "0000-100-003",
-    bio: "اختصاصية طب الأطفال (شخصية خيالية). Paediatrician — fictional demo profile.",
+    bio: "اختصاصية طب الأطفال ومتابعة النمو. شخصية خيالية للعرض الجامعي.",
   },
   {
     name: "د. يوسف ناصر",
     email: "derm.demo@amroniya.local",
     specialty: "الجلدية",
     phone: "0000-100-004",
-    bio: "اختصاصي الأمراض الجلدية (شخصية خيالية). Dermatologist — fictional demo profile.",
+    bio: "اختصاصي الأمراض الجلدية والتجميل الطبي. شخصية خيالية للعرض الجامعي.",
   },
 ];
 const patients = [
-  { name: "مريض تجريبي", email: "patient.demo@amroniya.local", phone: "0000-200-001" },
-  { name: "مريضة تجريبية ثانية", email: "patient2.demo@amroniya.local", phone: "0000-200-002" },
+  {
+    name: "مريض تجريبي",
+    email: "patient.demo@amroniya.local",
+    phone: "0000-200-001",
+  },
+  {
+    name: "مريضة تجريبية ثانية",
+    email: "patient2.demo@amroniya.local",
+    phone: "0000-200-002",
+  },
 ];
 const times = ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30"];
 

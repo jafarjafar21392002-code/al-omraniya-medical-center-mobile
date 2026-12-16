@@ -371,6 +371,98 @@ const words: Record<string, [string, string, string]> = {
     "نشست منقضی شد، دوباره وارد شوید",
     "Session expired. Please sign in again.",
   ],
+  pending: ["بانتظار التأكيد", "در انتظار تأیید", "Pending"],
+  rejected: ["مرفوض", "رد شده", "Rejected"],
+  accept: ["قبول الطلب", "پذیرش درخواست", "Accept"],
+  reject: ["رفض الطلب", "رد درخواست", "Reject"],
+  msg_pending: [
+    "تم استلام طلب الحجز وهو بانتظار موافقة الطبيب.",
+    "درخواست نوبت ثبت شد و در انتظار تأیید پزشک است.",
+    "Your request was received and is waiting for the doctor's approval.",
+  ],
+  msg_confirmed: [
+    "تم تأكيد الموعد. نرجو الحضور قبل الموعد بعشر دقائق.",
+    "نوبت تأیید شد. لطفاً ده دقیقه زودتر حاضر شوید.",
+    "Appointment confirmed. Please arrive ten minutes early.",
+  ],
+  msg_rejected: [
+    "اعتذر الطبيب عن هذا الموعد. يمكنك حجز وقت آخر.",
+    "پزشک این نوبت را رد کرد. می‌توانید زمان دیگری رزرو کنید.",
+    "The doctor declined this request. You can book another time.",
+  ],
+  msg_cancelled: [
+    "أُلغي هذا الموعد وأصبح الوقت متاحًا لغيرك.",
+    "این نوبت لغو شد و زمان آن آزاد شد.",
+    "This appointment was cancelled and the time was released.",
+  ],
+  msg_completed: [
+    "اكتملت الزيارة. يمكنك مراجعة التقرير في صفحة صحتي.",
+    "ویزیت انجام شد. گزارش را در بخش سلامت من ببینید.",
+    "Visit completed. See the report under My health.",
+  ],
+  msg_no_show: [
+    "سُجّل عدم الحضور لهذا الموعد.",
+    "برای این نوبت عدم حضور ثبت شد.",
+    "This appointment was marked as a no-show.",
+  ],
+  appointment_rejected: [
+    "رفض الطبيب طلب الموعد",
+    "پزشک درخواست نوبت را رد کرد",
+    "The doctor declined your appointment request",
+  ],
+  next_appointment: ["موعدك القادم", "نوبت بعدی شما", "Your next appointment"],
+  no_upcoming: [
+    "لا توجد مواعيد قادمة. ابحث عن طبيب واحجز وقتًا مناسبًا.",
+    "نوبت پیش رو ندارید. پزشک را پیدا کنید و زمان مناسب رزرو کنید.",
+    "No upcoming appointments. Find a doctor and book a time.",
+  ],
+  specialties: ["التخصصات الطبية", "تخصص‌های پزشکی", "Medical specialties"],
+  find_doctor: ["ابحث عن طبيب", "جستجوی پزشک", "Find a doctor"],
+  patient_home_hint: [
+    "اختر التخصص والطبيب واحجز موعدك في دقيقة.",
+    "تخصص و پزشک را انتخاب کنید و در یک دقیقه نوبت بگیرید.",
+    "Pick a specialty and doctor and book in a minute.",
+  ],
+  doctor_home_hint: [
+    "راجع طلبات الحجز الجديدة ومواعيد اليوم.",
+    "درخواست‌های جدید و نوبت‌های امروز را بررسی کنید.",
+    "Review new booking requests and today's appointments.",
+  ],
+  admin_home_hint: [
+    "نظرة عامة على نشاط المركز وإدارة الحسابات والمواعيد.",
+    "نمای کلی فعالیت مرکز و مدیریت حساب‌ها و نوبت‌ها.",
+    "Center activity at a glance; manage accounts and appointments.",
+  ],
+  pending_requests: [
+    "طلبات بانتظار موافقتك",
+    "درخواست‌های در انتظار تأیید",
+    "Requests awaiting you",
+  ],
+  no_pending: ["لا توجد طلبات جديدة", "درخواست جدیدی نیست", "No new requests"],
+  today_schedule: ["مواعيد اليوم", "نوبت‌های امروز", "Today's appointments"],
+  no_today: ["لا مواعيد اليوم", "امروز نوبتی ندارید", "No appointments today"],
+  upcoming: ["المواعيد القادمة", "نوبت‌های پیش رو", "Upcoming"],
+  today: ["اليوم", "امروز", "Today"],
+  quick_actions: ["إجراءات سريعة", "دسترسی سریع", "Quick actions"],
+  recent_appointments: [
+    "أحدث المواعيد",
+    "آخرین نوبت‌ها",
+    "Recent appointments",
+  ],
+  manage_schedule: [
+    "إدارة أوقات الدوام",
+    "مدیریت ساعات کاری",
+    "Manage working hours",
+  ],
+  more: ["المزيد", "بیشتر", "More"],
+  preferences: ["اللغة والمظهر", "زبان و ظاهر", "Language & appearance"],
+  signed_in_as: ["مسجل الدخول باسم", "وارد شده با نام", "Signed in as"],
+  next_free: ["أقرب وقت متاح", "نزدیک‌ترین زمان آزاد", "Next available"],
+  no_slots_day: [
+    "لا أوقات متاحة في هذا اليوم. اختر يومًا آخر أو أقرب وقت متاح.",
+    "در این روز زمان آزادی نیست. روز دیگر یا نزدیک‌ترین زمان را انتخاب کنید.",
+    "No free times on this day. Pick another day or the next available time.",
+  ],
 };
 const aliases: Record<string, string> = {
   role: "patient",
@@ -406,6 +498,7 @@ Object.assign(words, {
   "Legacy report": ["تقرير سابق", "گزارش پیشین", "Previous report"],
 });
 export function translate(lang: Language, key: string) {
+  if (typeof key !== "string") return "";
   const original = key;
   key = key.replace(/_\d+$/, "");
   return (
@@ -420,13 +513,15 @@ export function formatDate(
   calendar = "gregory",
   time = true,
 ) {
+  const parsed = new Date(
+    /^\d{4}-\d{2}-\d{2}$/.test(value ?? "") ? value + "T12:00:00" : value,
+  );
+  if (!value || Number.isNaN(parsed.getTime())) return "";
   return new Intl.DateTimeFormat(lang, {
     calendar,
     year: "numeric",
     month: "short",
     day: "numeric",
     ...(time ? ({ hour: "2-digit", minute: "2-digit" } as const) : {}),
-  }).format(
-    new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? value + "T12:00:00" : value),
-  );
+  }).format(parsed);
 }
