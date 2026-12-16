@@ -76,7 +76,12 @@ jobs:
           fi
           if [ -n "${KEYSTORE_BASE64:-}" ]; then
             echo "Signing with the original release key from repository secrets"
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/keys/release.p12"
+            # Tolerate line breaks or spaces added when the secret was pasted.
+            printf '%s' "$KEYSTORE_BASE64" | tr -d ' \t\r\n' | base64 -d > "$RUNNER_TEMP/keys/release.p12" || {
+              echo "::error::AMRONIYA_KEYSTORE_BASE64 is not valid base64: paste the whole content of AMRONIYA_KEYSTORE_BASE64.txt"; exit 1; }
+            echo "Decoded keystore: $(stat -c %s "$RUNNER_TEMP/keys/release.p12") bytes"
+            keytool -list -storetype PKCS12 -keystore "$RUNNER_TEMP/keys/release.p12" -storepass:env AMRONIYA_STORE_PASSWORD -alias "$AMRONIYA_KEY_ALIAS" > /dev/null || {
+              echo "::error::The keystore did not open with AMRONIYA_STORE_PASSWORD and alias AMRONIYA_KEY_ALIAS"; exit 1; }
             export AMRONIYA_KEYSTORE="$RUNNER_TEMP/keys/release.p12"
             name="Al-Amroniya-$version.apk"
           else
