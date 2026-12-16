@@ -9,7 +9,7 @@ on:
   push:
     branches: [main, develop, 'claude/**']
     tags: ['v*']
-    paths: ['mobile/**', 'scripts/android-*.gradle', 'scripts/sign-apk.sh', 'scripts/verify-apk.py', 'scripts/emulator-smoke.sh', '.github/workflows/android.yml']
+    paths: ['mobile/**', 'scripts/android-*.gradle', 'scripts/sign-apk.sh', 'scripts/verify-apk.py', 'scripts/emulator-smoke.sh', 'scripts/decode-keystore-secret.py', '.github/workflows/android.yml']
 permissions:
   contents: write
 jobs:
@@ -40,6 +40,22 @@ jobs:
       - run: |
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "build-tools;36.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
+      # Checked before the long Gradle build so a bad secret fails in seconds.
+      - name: Check the release key secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.AMRONIYA_KEYSTORE_BASE64 }}
+          AMRONIYA_STORE_PASSWORD: ${{ secrets.AMRONIYA_STORE_PASSWORD }}
+          AMRONIYA_KEY_ALIAS: ${{ secrets.AMRONIYA_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_BASE64:-}" ]; then echo "No release key secret"; exit 0; fi
+          umask 077
+          mkdir -p "$RUNNER_TEMP/keys"
+          python3 scripts/decode-keystore-secret.py "$RUNNER_TEMP/keys/release.p12"
+          alias=$(printf '%s' "$AMRONIYA_KEY_ALIAS" | tr -d ' \t\r\n')
+          keytool -list -storetype PKCS12 -keystore "$RUNNER_TEMP/keys/release.p12" -storepass:env AMRONIYA_STORE_PASSWORD -alias "$alias" > /dev/null 2>&1 || {
+            echo "::error::The keystore decoded but did not open with AMRONIYA_STORE_PASSWORD and alias '$alias' (check the password secret for extra spaces or line breaks)"; exit 1; }
+          echo "Keystore opens with the password and alias '$alias'"
       - run: npm ci --prefix mobile
       - run: npm run typecheck:mobile
       - name: Generate the Android project
@@ -69,23 +85,21 @@ jobs:
         run: |
           set -euo pipefail
           version=$(node -p "require('./mobile/app.json').expo.version")
-          mkdir -p release "$RUNNER_TEMP/keys"
+          mkdir -p release
           if [ -z "${KEYSTORE_BASE64:-}" ] && { [[ "$GITHUB_REF" == refs/tags/* ]] || [ -n "$RELEASE_TAG" ]; }; then
             echo "::error::Release tags must be signed with the release key; add the AMRONIYA_* secrets"
             exit 1
           fi
           if [ -n "${KEYSTORE_BASE64:-}" ]; then
-            echo "Signing with the original release key from repository secrets"
-            # Tolerate line breaks or spaces added when the secret was pasted.
-            printf '%s' "$KEYSTORE_BASE64" | tr -d ' \t\r\n' | base64 -d > "$RUNNER_TEMP/keys/release.p12" || {
-              echo "::error::AMRONIYA_KEYSTORE_BASE64 is not valid base64: paste the whole content of AMRONIYA_KEYSTORE_BASE64.txt"; exit 1; }
-            echo "Decoded keystore: $(stat -c %s "$RUNNER_TEMP/keys/release.p12") bytes"
-            keytool -list -storetype PKCS12 -keystore "$RUNNER_TEMP/keys/release.p12" -storepass:env AMRONIYA_STORE_PASSWORD -alias "$AMRONIYA_KEY_ALIAS" > /dev/null || {
-              echo "::error::The keystore did not open with AMRONIYA_STORE_PASSWORD and alias AMRONIYA_KEY_ALIAS"; exit 1; }
+            echo "Signing with the release key from repository secrets"
+            # Decoded and checked by "Check the release key secrets".
+            test -s "$RUNNER_TEMP/keys/release.p12"
+            export AMRONIYA_KEY_ALIAS=$(printf '%s' "$AMRONIYA_KEY_ALIAS" | tr -d ' \t\r\n')
             export AMRONIYA_KEYSTORE="$RUNNER_TEMP/keys/release.p12"
             name="Al-Amroniya-$version.apk"
           else
             echo "No release key secret: signing with a one-off ACADEMIC DEMO key"
+            mkdir -p "$RUNNER_TEMP/keys"
             export AMRONIYA_KEYSTORE="$RUNNER_TEMP/keys/demo.p12" AMRONIYA_KEY_ALIAS=academic-demo
             export AMRONIYA_STORE_PASSWORD=$(openssl rand -hex 24)
             keytool -genkeypair -storetype PKCS12 -keystore "$AMRONIYA_KEYSTORE" -alias "$AMRONIYA_KEY_ALIAS" \
