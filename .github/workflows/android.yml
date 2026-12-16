@@ -113,7 +113,7 @@ jobs:
           # carry this certificate, or installed copies cannot be updated.
           if [ -n "${KEYSTORE_BASE64:-}" ]; then
             expected=7c1aa97960ea6c3849c08312df3e122a44998fe47853e499969a572da20a281e
-            actual=$("$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "release/$name" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+            actual=$("$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "release/$name" | grep -oiE 'certificate SHA-256 digest: [0-9a-f]{64}' | awk '{print $NF}' | sort -u)
             echo "Signer certificate SHA-256: $actual"
             [ "$actual" = "$expected" ] || { echo "::error::APK is not signed with the 4.2.0 release key"; exit 1; }
           fi
