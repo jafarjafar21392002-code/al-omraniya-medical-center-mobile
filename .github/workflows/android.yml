@@ -9,7 +9,7 @@ on:
   push:
     branches: [main, develop, 'claude/**']
     tags: ['v*']
-    paths: ['mobile/**', 'scripts/android-*.gradle', '.github/workflows/android.yml']
+    paths: ['mobile/**', 'scripts/android-*.gradle', 'scripts/sign-apk.sh', 'scripts/verify-apk.py', 'scripts/emulator-smoke.sh', '.github/workflows/android.yml']
 permissions:
   contents: write
 jobs:
