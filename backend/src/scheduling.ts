@@ -268,7 +268,7 @@ scheduling.get("/appointments", async (q, r) => {
   r.json(
     (
       await pool.query(
-        "SELECT a.id,a.patient_id,a.status,a.status_changed_at,a.reschedule_count,s.doctor_id,s.starts_at,s.duration_minutes,d.name AS doctor,d.specialty,p.name AS patient FROM appointments a JOIN slots s ON s.id=a.slot_id JOIN users d ON d.id=s.doctor_id JOIN users p ON p.id=a.patient_id WHERE a.center_id=$1 AND ($2='admin' OR ($2='patient' AND a.patient_id=$3) OR ($2='doctor' AND s.doctor_id=$3)) AND ($4::text IS NULL OR a.status=$4) AND ($5::int IS NULL OR s.doctor_id=$5) ORDER BY s.starts_at DESC LIMIT 1000",
+        "SELECT a.id,a.patient_id,a.status,a.status_changed_at,a.reschedule_count,a.cancel_reason,s.doctor_id,s.starts_at,s.duration_minutes,d.name AS doctor,d.specialty,p.name AS patient FROM appointments a JOIN slots s ON s.id=a.slot_id JOIN users d ON d.id=s.doctor_id JOIN users p ON p.id=a.patient_id WHERE a.center_id=$1 AND ($2='admin' OR ($2='patient' AND a.patient_id=$3) OR ($2='doctor' AND s.doctor_id=$3)) AND ($4::text IS NULL OR a.status=$4) AND ($5::int IS NULL OR s.doctor_id=$5) ORDER BY s.starts_at DESC LIMIT 1000",
         [u.center_id, u.role, u.id, f.status || null, f.doctor_id || null],
       )
     ).rows,
@@ -280,7 +280,7 @@ scheduling.post("/appointments/:id/cancel", async (q, r) => {
   await transaction(async (c) => {
     const a = (
       await c.query(
-        "UPDATE appointments a SET status='cancelled' FROM slots s WHERE a.slot_id=s.id AND a.id=$1 AND a.center_id=$2 AND a.status IN ('booked','confirmed') AND ($3='admin' OR ($3='patient' AND a.patient_id=$4) OR ($3='doctor' AND s.doctor_id=$4)) RETURNING a.id,a.patient_id,s.doctor_id",
+        "UPDATE appointments a SET status='cancelled',cancel_reason=$3,status_changed_at=now() FROM slots s WHERE a.slot_id=s.id AND a.id=$1 AND a.center_id=$2 AND a.status IN ('booked','confirmed') AND ($3='admin' OR ($3='patient' AND a.patient_id=$4) OR ($3='doctor' AND s.doctor_id=$4)) RETURNING a.id,a.patient_id,s.doctor_id",
         [id.parse(q.params.id), u.center_id, u.role, u.id],
       )
     ).rows[0];
@@ -404,6 +404,24 @@ scheduling.post("/appointments/:id/reschedule", async (q, r) => {
     if (a.old_doctor !== s.doctor_id)
       await notify(c, u.center_id, a.old_doctor, "appointment_cancelled");
     await audit(u, "appointment_rescheduled", a.id, c);
+  });
+  r.json({ ok: true });
+});
+// Doctors reject a pending (not yet confirmed) booking for their own slot;
+// admins may reject any pending booking. The slot becomes free again.
+scheduling.post("/appointments/:id/reject", async (q, r) => {
+  const u = r.locals.user;
+  role(r, "doctor", "admin");
+  await transaction(async (c) => {
+    const a = (
+      await c.query(
+        "UPDATE appointments a SET status='cancelled',cancel_reason='rejected',status_changed_at=now() FROM slots s WHERE a.slot_id=s.id AND a.id=$1 AND a.center_id=$2 AND a.status='booked' AND s.starts_at>now() AND ($3='admin' OR s.doctor_id=$4) RETURNING a.id,a.patient_id,s.doctor_id",
+        [id.parse(q.params.id), u.center_id, u.role, u.id],
+      )
+    ).rows[0];
+    if (!a) fail(404, "not_found");
+    await notify(c, u.center_id, a.patient_id, "appointment_rejected");
+    await audit(u, "appointment_rejected", a.id, c);
   });
   r.json({ ok: true });
 });

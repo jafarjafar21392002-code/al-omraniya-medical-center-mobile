@@ -6,7 +6,9 @@
     "test": "npm --prefix backend run build && node --test tests/release.cjs tests/dates.cjs tests/integration.cjs tests/appointments.cjs tests/upgrade-restore.cjs",
     "test:web": "node tests/browser.mjs",
     "build": "npm --prefix backend run build && npm --prefix web run build",
-    "typecheck:mobile": "npm --prefix mobile run typecheck"
+    "typecheck:mobile": "npm --prefix mobile run typecheck",
+    "demo": "node scripts/demo.mjs",
+    "test:demo": "node tests/demo-smoke.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.2",

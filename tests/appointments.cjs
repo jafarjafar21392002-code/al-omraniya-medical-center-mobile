@@ -222,6 +222,36 @@ test("V6 appointment statuses, rescheduling and filters", async (t) => {
       await req("/appointments?status=unknown", undefined, "admin", 400);
     });
 
+    await t.test("Doctor rejects a pending booking; the slot is released", async () => {
+      const s5 = await slot("doctor", 40);
+      const pending = await req("/appointments", { slot_id: s5 }, "patient2", 201);
+      await req(`/appointments/${pending.id}/reject`, {}, "patient2", 403);
+      await req(`/appointments/${pending.id}/reject`, {}, "doctor2", 404);
+      await req(`/appointments/${pending.id}/reject`, {}, "doctor");
+      const mine = (await req("/appointments", undefined, "patient2")).find(
+        (a) => a.id === pending.id,
+      );
+      assert.equal(mine.status, "cancelled");
+      assert.equal(mine.cancel_reason, "rejected");
+      assert.ok((await req("/slots", undefined, "patient")).some((x) => x.id === s5));
+      const notes = await req("/notifications", undefined, "patient2");
+      assert.ok(notes.some((n) => n.message === "appointment_rejected"));
+      const confirmedOne = await req("/appointments", { slot_id: s5 }, "patient", 201);
+      await req(`/appointments/${confirmedOne.id}/status`, { status: "confirmed" }, "doctor");
+      await req(`/appointments/${confirmedOne.id}/reject`, {}, "doctor", 404);
+      await req(`/appointments/${confirmedOne.id}/cancel`, {}, "patient");
+      const cancelled = (await req("/appointments", undefined, "patient")).find(
+        (a) => a.id === confirmedOne.id,
+      );
+      assert.equal(cancelled.cancel_reason, "patient");
+    });
+
+    await t.test("Statistics include pending, confirmed, no-show and today", async () => {
+      const [stats] = await req("/stats", undefined, "admin");
+      for (const k of ["pending", "confirmed", "no_show", "today"])
+        assert.ok(k in stats, k);
+    });
+
     await t.test("Audit records status changes and reschedules", async () => {
       const actions = (
         await pool.query(
