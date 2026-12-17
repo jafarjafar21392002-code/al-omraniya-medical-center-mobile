@@ -11,6 +11,7 @@
 | **Android APK (v4.2.0, signed)** | [Al-Amroniya-4.2.0.apk](https://github.com/jafarjafar21392002-code/al-omraniya-medical-center-mobile/releases/download/v4.2.0/Al-Amroniya-4.2.0.apk) · [release page](https://github.com/jafarjafar21392002-code/al-omraniya-medical-center-mobile/releases/tag/v4.2.0) |
 | **Run it on your own laptop** | [Quick start for evaluators (Windows)](#quick-start-for-evaluators-windows) |
 | **Persian step-by-step guide** | [PROFESSOR_DEMO_GUIDE.md](PROFESSOR_DEMO_GUIDE.md) |
+| **Academic report (Persian)** | [PDF](docs/reports/Al-Amroniya-Academic-Final-Report-FA.pdf) · [editable DOCX](docs/reports/Al-Amroniya-Academic-Final-Report-Editable.docx) |
 
 An Android application (React Native + Expo + TypeScript) backed by a Node.js/Express
 REST API and a PostgreSQL database. One app serves three roles, each with its own
