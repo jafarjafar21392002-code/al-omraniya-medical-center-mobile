@@ -5,6 +5,13 @@
 مركز العمرونية الطبي — تطبيق Android لحجز المواعيد الطبية بثلاث واجهات: المريض والطبيب والإدارة.
 اقرأ [القسم العربي](#بالعربية) في آخر الصفحة.
 
+| | |
+|---|---|
+| **Source code** | https://github.com/jafarjafar21392002-code/al-omraniya-medical-center-mobile |
+| **Android APK (v4.2.0, signed)** | [Al-Amroniya-4.2.0.apk](https://github.com/jafarjafar21392002-code/al-omraniya-medical-center-mobile/releases/download/v4.2.0/Al-Amroniya-4.2.0.apk) · [release page](https://github.com/jafarjafar21392002-code/al-omraniya-medical-center-mobile/releases/tag/v4.2.0) |
+| **Run it on your own laptop** | [Quick start for evaluators (Windows)](#quick-start-for-evaluators-windows) |
+| **Persian step-by-step guide** | [PROFESSOR_DEMO_GUIDE.md](PROFESSOR_DEMO_GUIDE.md) |
+
 An Android application (React Native + Expo + TypeScript) backed by a Node.js/Express
 REST API and a PostgreSQL database. One app serves three roles, each with its own
 dashboard and navigation. All screens show live data from the backend; there are
@@ -64,29 +71,90 @@ Main API endpoints for appointments: `GET /slots`, `POST /appointments` (book),
 `POST /appointments/:id/record` (finalize visit). The database diagram is in
 [docs/diagrams/database-erd.svg](docs/diagrams/database-erd.svg).
 
-## Run the demonstration (no internet server needed)
+## Quick start for evaluators (Windows)
 
-Requirements: **Node.js 22 or 24** and **PostgreSQL 16 or 17** on one computer.
+The app needs its backend (API + PostgreSQL database). For this academic demo the backend
+runs **on your own computer**; the phone connects to it over your local Wi-Fi. No online
+server and no other laptop are involved, and all data is fictional.
 
-```bash
+```
+ Android phone (APK) ──── same Wi-Fi ────► Your Windows laptop
+                                            ├─ Node.js API + website   (port 4000)
+                                            └─ PostgreSQL database     amroniya_demo
+```
+
+### 1. Install the prerequisites (once)
+
+| Software | Version | Notes |
+|---|---|---|
+| [Node.js](https://nodejs.org) | 22 or newer (LTS recommended) | Default installer options. |
+| [PostgreSQL](https://www.postgresql.org/download/windows/) | 16 or 17 | Keep port `5432`. **Remember the password** you set for the `postgres` user. Stack Builder is not needed. |
+| Android phone | Android 7.0 or newer | Must be on the **same Wi-Fi** as the laptop. |
+
+An internet connection is needed only the first time (to download the Node.js libraries).
+
+### 2. Get the project
+
+Either clone it:
+
+```bat
 git clone https://github.com/jafarjafar21392002-code/al-omraniya-medical-center-mobile.git
 cd al-omraniya-medical-center-mobile
-DB_USER=postgres DB_PASSWORD=yourpassword npm run demo   # creates amroniya_demo if missing
 ```
 
-`npm run demo` installs dependencies on first run, builds the API and website, applies the
-migrations, creates the center and administrator, loads the fictional demo data, and starts
-the server on port 4000. It prints the addresses to use, for example:
+or on GitHub choose **Code → Download ZIP** and extract it (for example to `C:\Amroniya`).
+Folder paths with spaces are supported.
+
+### 3. Start the backend
+
+Double-click **`Start-Demo.bat`** in the project folder. It will:
+
+1. check Node.js and npm, and whether PostgreSQL is installed;
+2. on the first run, install the libraries and build the API and website (a few minutes);
+3. connect to PostgreSQL and **ask for the `postgres` password** (typing is hidden; it is never saved);
+4. create the database `amroniya_demo` if it does not exist — an existing database is **never dropped or reset**;
+5. apply the migrations and add the fictional demo accounts, doctors and free appointment slots;
+6. start the server and print the address the phone should use, for example:
 
 ```
-Website on this computer:  http://localhost:4000
-Android app server address (same Wi-Fi):  http://192.168.1.10:4000
-Android emulator on this computer:        http://10.0.2.2:4000
+ Android app server address (same Wi-Fi):
+   http://192.168.1.10:4000   (Wi-Fi, recommended)
 ```
 
-On Windows, double-click **`Start-Demo.bat`**: it checks Node.js and PostgreSQL, asks for the
-PostgreSQL password (hidden, not stored) and starts the demo. Step-by-step guide in Persian for
-running the demo on another computer: [PROFESSOR_DEMO_GUIDE.md](PROFESSOR_DEMO_GUIDE.md).
+When **Windows Defender Firewall** asks about Node.js, tick **Private networks** and click
+**Allow access**. Keep the window open while testing; press **Ctrl+C** to stop.
+Data is kept between runs.
+
+> Other operating systems: `DB_USER=postgres DB_PASSWORD=... npm run demo` does the same.
+
+### 4. Install and connect the Android app
+
+1. Download [Al-Amroniya-4.2.0.apk](https://github.com/jafarjafar21392002-code/al-omraniya-medical-center-mobile/releases/download/v4.2.0/Al-Amroniya-4.2.0.apk) to the
+   phone and install it (allow installing from this source if Android asks). If version 4.0.0
+   or 4.1.0 is installed, uninstall it first — 4.2.0 is signed with a new key.
+2. Optional check: open `http://<laptop IP>:4000/api/v1/health` in the phone's browser; it
+   should show `"database":"connected"`.
+3. Open the app → **إعدادات الاتصال** (Connection settings) → enter the address printed by
+   `Start-Demo.bat`, e.g. `http://192.168.1.10:4000` → **تحقق واحفظ** (Verify and save).
+4. Sign in with one of the accounts below.
+
+**Server address format:** `http://<laptop IPv4 address>:4000` — `http`, not `https`, nothing
+after the port. If several addresses are listed, use the one marked *recommended*, or run
+`ipconfig` and take the **IPv4 Address** of the *Wireless LAN adapter Wi-Fi*.
+
+The website (admin panel) is also available on the laptop at `http://localhost:4000`.
+
+### Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `Node.js was not found` | Install Node.js, then open `Start-Demo.bat` again. |
+| `Cannot connect to PostgreSQL ... ECONNREFUSED` | Start the service: `services.msc` → `postgresql-x64-16` (or 17) → Start. |
+| `PostgreSQL rejected the password` | Use the password chosen when PostgreSQL was installed. |
+| PostgreSQL uses another port or user | In Command Prompt: `set DB_PORT=5433` / `set DB_USER=name`, then run `Start-Demo.bat`. |
+| Port 4000 already in use | `set PORT=4001`, run `Start-Demo.bat`, and use `:4001` in the app. |
+| Phone cannot reach the laptop | Same Wi-Fi (not a guest network); VPN off on the phone; Windows network profile set to **Private**; Node.js allowed in the firewall. Admin Command Prompt: `netsh advfirewall firewall add rule name="Amroniya Demo 4000" dir=in action=allow protocol=TCP localport=4000 profile=private` |
+| Rebuild after changing the source | `Start-Demo.bat --build` |
 
 ### Demo accounts (fictional)
 
@@ -98,18 +166,6 @@ Password for every account: **`AcademicDemo2026!`**
 | Doctor (family medicine) | `doctor.demo@amroniya.local` |
 | Doctor (cardiology / paediatrics / dermatology) | `cardio.demo@`, `pediatrics.demo@`, `derm.demo@amroniya.local` |
 | Patient | `patient.demo@amroniya.local`, `patient2.demo@amroniya.local` |
-
-### Install and connect the Android app
-
-1. Download the APK from [GitHub Releases](https://github.com/jafarjafar21392002-code/al-omraniya-medical-center-mobile/releases)
-   (or from the latest "Android release build" run under **Actions → Artifacts**).
-   Android 7.0 or newer; ARM64 phones and x86_64 emulators. If an older version of the app is
-   installed, uninstall it first (the demo build may be signed with a different key).
-2. Start the backend with `npm run demo` and keep the phone on the **same Wi-Fi** as the computer.
-   Allow Node.js through the computer's firewall on port 4000 if asked.
-3. Open the app → **متابعة** → **إعدادات الاتصال** → enter the address printed by the demo,
-   e.g. `http://192.168.1.10:4000` → **تحقق واحفظ**. The app checks `/api/v1/health` first.
-4. Sign in with a demo account.
 
 **Connectivity rules:** this academic demo build accepts plain HTTP only for private
 network addresses (`10.x`, `172.16–31.x`, `192.168.x`, `localhost`); any public server must
@@ -132,7 +188,7 @@ Caddy, see `docs/DEPLOY-AR.md`) requires HTTPS. No public server is deployed.
 | App workflow with three accounts through the app screens, live API | `node tests/e2e-workflow.mjs` (demo + Expo web running) | 13 of 13 passed |
 | Mobile type check / lint | `npm run typecheck:mobile`, `npm --prefix mobile run lint` | pass |
 | Android JavaScript bundle | `cd mobile && npx expo export --platform android` | pass |
-| Native APK build and signing | GitHub Actions workflow `android.yml` | see Releases / Actions |
+| Native APK build, signing, certificate check, emulator install + launch | GitHub Actions workflow `android.yml` | pass ([run](https://github.com/jafarjafar21392002-code/al-omraniya-medical-center-mobile/actions/runs/49878666715)) |
 
 Details: [docs/TEST-REPORT-4.2.0.md](docs/TEST-REPORT-4.2.0.md). Earlier reports:
 [4.1.0](docs/TEST-REPORT.md), [4.0.0](docs/TEST-REPORT-4.0.0.md).
@@ -140,21 +196,23 @@ Details: [docs/TEST-REPORT-4.2.0.md](docs/TEST-REPORT-4.2.0.md). Earlier reports
 ## Building the APK
 
 GitHub Actions (`.github/workflows/android.yml`) builds a release APK for ARM64 and
-x86_64 on every push to `main` or a `claude/*` branch and attaches it to a GitHub
-release when a `v*` tag is pushed. If the repository secrets `AMRONIYA_KEYSTORE_BASE64`,
-`AMRONIYA_STORE_PASSWORD` and `AMRONIYA_KEY_ALIAS` hold the original release key, the APK
-is signed with it; otherwise it is signed with a one-off key labelled "Academic Demo".
+x86_64, signs it with the release key held in the repository secrets
+`AMRONIYA_KEYSTORE_BASE64`, `AMRONIYA_STORE_PASSWORD` and `AMRONIYA_KEY_ALIAS`, checks the
+certificate against the pinned SHA-256, installs and launches it on an Android 14 emulator,
+and only then publishes the GitHub release with the APK and a source ZIP. See
+[docs/SIGNING.md](docs/SIGNING.md) for the signing key introduced in 4.2.0.
 Local build steps are in [docs/ANDROID-AR.md](docs/ANDROID-AR.md).
 
 ## Known limitations
 
-- Not tested on a physical Android device or emulator in this development environment
-  (no Android SDK/emulator available there); app screens were tested through React Native
-  Web with the same source code. Test on a device before the presentation.
+- App screens were tested through React Native Web with the same source code; the signed APK
+  was installed and launched on an Android 14 emulator in CI. Full workflows on a physical
+  phone are tested by the student, not by the automated tests.
 - Session persistence after closing the app uses Android SecureStore and is therefore not
   exercised by the web-based test.
 - Notifications are in-app only (no push/SMS). Payments in the subscription module are simulated.
-- The original release signing key is not in the repository; see "Building the APK".
+- The original 4.0/4.1 signing key was lost; 4.2.0 uses a new key, so older installs must be
+  removed first.
 - The older offline Demo Mode APK (v4.1.0) was built from source that is not in this repository.
 
 ## AI-assisted development
