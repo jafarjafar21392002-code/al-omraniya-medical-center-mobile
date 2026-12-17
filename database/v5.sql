@@ -1,0 +1,9 @@
+CREATE TABLE visit_drafts(center_id int NOT NULL,appointment_id int PRIMARY KEY,doctor_id int NOT NULL,payload jsonb NOT NULL,updated_at timestamptz NOT NULL DEFAULT now(),FOREIGN KEY(center_id,appointment_id) REFERENCES appointments(center_id,id),FOREIGN KEY(center_id,doctor_id) REFERENCES users(center_id,id));
+CREATE TABLE visit_amendments(id serial PRIMARY KEY,center_id int NOT NULL,visit_id int NOT NULL,doctor_id int NOT NULL,note text NOT NULL,created_at timestamptz NOT NULL DEFAULT now(),FOREIGN KEY(center_id,visit_id) REFERENCES medical_visits(center_id,id),FOREIGN KEY(center_id,doctor_id) REFERENCES users(center_id,id));
+CREATE TABLE subscription_invoices(id serial PRIMARY KEY,center_id int NOT NULL REFERENCES centers,plan_id int NOT NULL REFERENCES subscription_plans,amount numeric(10,2) NOT NULL,status text NOT NULL CHECK(status IN ('pending','paid','cancelled')),created_at timestamptz NOT NULL DEFAULT now(),UNIQUE(center_id,id));
+CREATE TABLE subscription_history(id serial PRIMARY KEY,center_id int NOT NULL REFERENCES centers,actor_id int NOT NULL REFERENCES users,action text NOT NULL,created_at timestamptz NOT NULL DEFAULT now());
+CREATE TRIGGER subscription_history_append_only BEFORE UPDATE OR DELETE ON subscription_history FOR EACH ROW EXECUTE FUNCTION prevent_audit_change();
+CREATE TRIGGER amendment_append_only BEFORE UPDATE OR DELETE ON visit_amendments FOR EACH ROW EXECUTE FUNCTION prevent_audit_change();
+ALTER TABLE medical_records ADD CONSTRAINT medical_record_patient_unique UNIQUE(center_id,id,patient_id);
+ALTER TABLE medical_visits ADD CONSTRAINT visit_record_patient FOREIGN KEY(center_id,record_id,patient_id) REFERENCES medical_records(center_id,id,patient_id);
+CREATE TABLE sent_reminders(appointment_id int NOT NULL REFERENCES appointments,kind text NOT NULL,PRIMARY KEY(appointment_id,kind));

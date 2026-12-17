@@ -1,0 +1,57 @@
+ok 1 - Migration v6 recorded and new statuses accepted
+ok 2 - Doctor confirms own appointment; others cannot
+ok 3 - No-show is refused before the appointment starts
+ok 4 - Patient reschedules to a free slot; old slot is released
+ok 5 - Reschedule refuses a booked slot and the same slot
+ok 6 - Admin reschedules across doctors; both doctors see the change
+ok 7 - No-show after start, then revert by admin
+ok 8 - Admin filters appointments by status and doctor
+ok 9 - Doctor rejects a pending booking; the slot is released
+ok 10 - Statistics include pending, confirmed, no-show and today
+ok 11 - Audit records status changes and reschedules
+ok 1 - V6 appointment statuses, rescheduling and filters
+ok 2 - Calendar-only dates remain the selected day across client time zones
+not ok 1 - PostgreSQL 17 connected
+ok 2 - Login, bad credentials, JWT validation
+ok 3 - Registration and validation
+ok 4 - Admin has no clinical access; patient cannot manage users
+ok 5 - Departments link doctor and filter directory
+ok 6 - Slot creation, duration overlaps, input validation
+ok 7 - Concurrent booking: exactly one winner, atomic notifications
+ok 8 - Tenant and ownership checks, ignore caller tenant headers
+ok 9 - Cancellation releases slot and can be rebooked
+ok 10 - Leave cannot invalidate booked appointment
+ok 11 - Visit cannot complete before appointment starts
+ok 12 - Structured visit finalized atomically, legacy API retained
+ok 13 - Patient sees structured data and BMI but no draft report
+ok 14 - Private attachment magic and authorization
+ok 15 - Report publication and authenticated download
+ok 16 - Explicit clinical grant, revocation and forbidden patient identity
+ok 17 - User creation, editing and deactivation revokes sessions
+ok 18 - Weekly schedule generates actual slots and prevents overlaps
+ok 19 - Leave management and plan limits under concurrent registration
+ok 20 - Notification read, profile and settings persist
+ok 21 - Subscription suspension blocks writes but retains reads; mock payment only
+ok 22 - Platform creates isolated center; cannot read medical data
+ok 23 - Audit append only and includes denied clinical access
+ok 24 - Migration idempotence preserves users, appointments and medical text
+ok 25 - Reminder job sends exactly once and denied writes leave no partial data
+ok 26 - Encrypted consistent backup; overwrite refused
+ok 27 - Refresh rotation, logout invalidates access token
+not ok 3 - PostgreSQL integration and V3 preservation
+ok 4 - Android accepts HTTPS origin or canonical API without duplicated prefix
+ok 5 - Android rejects HTTP in release, userinfo, malformed host, unexpected path or query
+ok 6 - Server switching probes only the health URL without a bearer token, rejecting redirects and unavailable databases
+ok 7 - Managed PostgreSQL TLS verifies the host and CA and rejects unsafe modes
+ok 8 - Production rejects plain HTTP and ignores a spoofed proxy header unless explicitly configured
+ok 9 - Academic demo build accepts HTTP only for private-network backends
+ok 1 - Prepare original V1 schema with existing data
+ok 2 - V1 -> current adds schema without changing rows
+ok 3 - V2 clinical text backfill on independent fixture
+ok 4 - Backup encrypted; restore to empty DB preserves rows and sequences
+ok 5 - Restore refuses nonempty target and wrong key
+ok 6 - Migration can run again after restore
+ok 10 - V1/V2 non-destructive upgrade and encrypted restore
+# tests 54
+# pass 52
+# fail 2

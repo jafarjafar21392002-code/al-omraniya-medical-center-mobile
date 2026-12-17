@@ -1,0 +1,13 @@
+Gradle release build, selected lines from the successful attempt
+> Task :app:mergeReleaseNativeLibs UP-TO-DATE
+> Task :app:stripReleaseDebugSymbols UP-TO-DATE
+> Task :app:createBundleReleaseJsAndAssets
+Android Bundled 22612ms node_modules/expo-router/entry.js (1332 modules)
+> Task :app:packageReleaseResources
+> Task :app:compileReleaseKotlin
+> Task :app:lintVitalRelease
+> Task :app:packageRelease
+> Task :app:assembleRelease
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+BUILD SUCCESSFUL in 18m 44s
+497 actionable tasks: 351 executed, 146 up-to-date

@@ -1,0 +1,56 @@
+%%{init: {'themeVariables':{'fontSize':'24px'}, 'er':{'fontSize':24}}}%%
+erDiagram
+  centers ||--o{ users : has
+  centers ||--o{ departments : has
+  users ||--o{ doctor_departments : doctor
+  departments ||--o{ doctor_departments : dept
+  users ||--o{ doctor_availability : hours
+  users ||--o{ doctor_leaves : leave
+  users ||--o{ slots : doctor
+  slots ||--o{ appointments : booked
+  users ||--o{ appointments : patient
+  users ||--o{ notifications : receives
+  users ||--o{ sessions : opens
+  centers { serial id PK
+    text name
+    text slug
+    boolean active }
+  users { serial id PK
+    int center_id FK
+    text name
+    text email UK
+    text password_hash
+    text role
+    text specialty
+    text bio }
+  departments { serial id PK
+    int center_id FK
+    text name
+    boolean active }
+  doctor_availability { serial id PK
+    int doctor_id FK
+    int day_of_week
+    time start_time
+    time end_time }
+  doctor_leaves { serial id PK
+    int doctor_id FK
+    timestamptz starts_at
+    timestamptz ends_at }
+  slots { serial id PK
+    int doctor_id FK
+    timestamptz starts_at
+    int duration_minutes
+    boolean active }
+  appointments { serial id PK
+    int slot_id FK
+    int patient_id FK
+    text status }
+  notifications { serial id PK
+    int user_id FK
+    text message
+    boolean is_read }
+  sessions { uuid id PK
+    int user_id FK
+    text refresh_hash
+    timestamptz expires_at
+    boolean revoked }

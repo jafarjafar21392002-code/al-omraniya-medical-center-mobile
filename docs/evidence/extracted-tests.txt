@@ -1,0 +1,60 @@
+> al-amroniya-medical-center@4.0.0 test
+> npm --prefix backend run build && node --test tests/release.cjs tests/dates.cjs tests/integration.cjs tests/upgrade-restore.cjs
+
+
+> backend@4.0.0 build
+> tsc
+
+✔ Calendar-only dates remain the selected day across client time zones (442.803772ms)
+▶ PostgreSQL integration and V3 preservation
+  ✔ PostgreSQL 17 connected (64.184608ms)
+  ✔ Login, bad credentials, JWT validation (256.742788ms)
+  ✔ Registration and validation (1331.514213ms)
+  ✔ Admin has no clinical access; patient cannot manage users (28.031781ms)
+  ✔ Departments link doctor and filter directory (32.186497ms)
+  ✔ Slot creation, duration overlaps, input validation (29.845512ms)
+  ✔ Concurrent booking: exactly one winner, atomic notifications (35.547528ms)
+  ✔ Tenant and ownership checks, ignore caller tenant headers (32.579912ms)
+  ✔ Cancellation releases slot and can be rebooked (17.358874ms)
+  ✔ Leave cannot invalidate booked appointment (9.844392ms)
+  ✔ Visit cannot complete before appointment starts (6.967001ms)
+  ✔ Structured visit finalized atomically, legacy API retained (56.037112ms)
+  ✔ Patient sees structured data and BMI but no draft report (35.773248ms)
+  ✔ Private attachment magic and authorization (36.152077ms)
+  ✔ Report publication and authenticated download (35.225719ms)
+  ✔ Explicit clinical grant, revocation and forbidden patient identity (38.948059ms)
+  ✔ User creation, editing and deactivation revokes sessions (531.503849ms)
+  ✔ Weekly schedule generates actual slots and prevents overlaps (39.354029ms)
+  ✔ Leave management and plan limits under concurrent registration (870.110759ms)
+  ✔ Notification read, profile and settings persist (61.378842ms)
+  ✔ Subscription suspension blocks writes but retains reads; mock payment only (59.245113ms)
+  ✔ Platform creates isolated center; cannot read medical data (426.325734ms)
+  ✔ Audit append only and includes denied clinical access (9.43893ms)
+  ✔ Migration idempotence preserves users, appointments and medical text (5.162382ms)
+  ✔ Reminder job sends exactly once and denied writes leave no partial data (15.707052ms)
+BACKUP_FIXTURE=/tmp/amroniya-4b95739f.amr
+  ✔ Encrypted consistent backup; overwrite refused (177.392625ms)
+  ✔ Refresh rotation, logout invalidates access token (20.703449ms)
+✔ PostgreSQL integration and V3 preservation (4455.053366ms)
+✔ Android accepts HTTPS origin or canonical API without duplicated prefix (2.991235ms)
+✔ Android rejects HTTP in release, userinfo, malformed host, unexpected path or query (1.596567ms)
+✔ Server switching probes only the health URL without a bearer token, rejecting redirects and unavailable databases (1.734586ms)
+✔ Managed PostgreSQL TLS verifies the host and CA and rejects unsafe modes (1.451965ms)
+✔ Production rejects plain HTTP and ignores a spoofed proxy header unless explicitly configured (91.196069ms)
+▶ V1/V2 non-destructive upgrade and encrypted restore
+  ✔ Prepare original V1 schema with existing data (32.015161ms)
+  ✔ V1 -> current adds schema without changing rows (201.527705ms)
+  ✔ V2 clinical text backfill on independent fixture (300.152591ms)
+  ✔ Backup encrypted; restore to empty DB preserves rows and sequences (811.147607ms)
+  ✔ Restore refuses nonempty target and wrong key (484.941172ms)
+  ✔ Migration can run again after restore (93.842321ms)
+✔ V1/V2 non-destructive upgrade and encrypted restore (3168.284523ms)
+ℹ tests 41
+ℹ suites 0
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9229.629622
+Exit status 0

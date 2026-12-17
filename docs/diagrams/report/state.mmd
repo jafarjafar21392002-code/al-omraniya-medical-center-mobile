@@ -1,0 +1,19 @@
+stateDiagram-v2
+  direction LR
+  [*] --> booked: رزرو بیمار
+  booked: booked (در انتظار تأیید)
+  confirmed: confirmed (تأییدشده)
+  cancelled: cancelled (لغو / رد)
+  completed: completed (انجام‌شده)
+  no_show: no_show (عدم حضور)
+  booked --> confirmed: تأیید پزشک یا مدیر
+  booked --> cancelled: رد (reason=rejected) یا لغو
+  confirmed --> booked: بازگرداندن تأیید / جابه‌جایی زمان
+  booked --> booked: جابه‌جایی زمان
+  confirmed --> cancelled: لغو
+  confirmed --> completed: نهایی‌سازی ویزیت
+  confirmed --> no_show: پس از شروع زمان
+  booked --> no_show: پس از شروع زمان
+  no_show --> confirmed: بازگردانی
+  cancelled --> [*]
+  completed --> [*]

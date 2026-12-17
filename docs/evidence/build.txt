@@ -1,0 +1,18 @@
+
+> backend@4.0.0 build
+> tsc
+
+> amroniya-web@4.0.0 build
+> tsc --noEmit && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 1746 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/assets/amroniya-CnV69fem.svg    0.38 kB │ gzip:  0.26 kB
+dist/index.html                      0.53 kB │ gzip:  0.33 kB
+dist/assets/index-iMZSygEz.css      11.48 kB │ gzip:  3.23 kB
+dist/assets/index-CD1gEsrn.js      277.36 kB │ gzip: 86.70 kB
+✓ built in 5.39s
+Exit status 0

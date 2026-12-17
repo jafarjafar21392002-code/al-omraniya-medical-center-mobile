@@ -1,0 +1,15 @@
+flowchart TD
+  Source[Reviewed Git commit] --> Check[Tests on PostgreSQL 17 and Chromium]
+  Source --> Expo[Expo prebuild SDK 58]
+  Expo --> Gradle[Gradle 9.4.1 ARM64 with embedded Hermes]
+  Gradle --> Unsigned[Unsigned APK]
+  Unsigned --> Align[zipalign 16 KB]
+  Key[Local private PKCS12] --> Sign[apksigner]
+  Align --> Sign
+  Sign --> Verify[Signature, ABI, CRC, manifest and bundle checks]
+  Source --> Zip[git archive and SHA-256 manifest]
+  Check --> Gate[Release review]
+  Verify --> Gate
+  Zip --> Gate
+  Gate --> Owner[Repository owner authorization]
+  Owner --> Draft[Private GitHub draft release v1.0.0]

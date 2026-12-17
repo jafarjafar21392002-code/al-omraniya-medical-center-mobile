@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Al Amroniya Medical Center",
+    "name": "Al Amroniya Medical Center (Academic Demo)",
     "slug": "al-amroniya-medical-center",
-    "version": "4.0.0",
+    "version": "4.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/amroniya.png",
     "scheme": "amroniya",
@@ -19,7 +19,7 @@
       "predictiveBackGestureEnabled": false,
       "package": "org.amroniya.medicalcenter",
       "allowBackup": false,
-      "versionCode": 2,
+      "versionCode": 4,
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
@@ -46,13 +46,17 @@
         "expo-build-properties",
         {
           "android": {
-            "usesCleartextTraffic": false
+            "usesCleartextTraffic": true
           }
         }
       ]
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "allowLanHttp": true,
+      "academicDemo": true
     }
   }
 }

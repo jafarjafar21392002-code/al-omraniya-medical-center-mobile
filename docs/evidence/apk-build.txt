@@ -1,0 +1,401 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.4.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+> Task :gradle-plugin:settings-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-plugin:shared:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-gradle-plugin:expo-autolinking-plugin-shared:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-gradle-plugin:expo-autolinking-plugin-shared:compileKotlin UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-plugin-shared:compileJava NO-SOURCE
+> Task :expo-gradle-plugin:expo-autolinking-plugin-shared:processResources NO-SOURCE
+> Task :expo-gradle-plugin:expo-autolinking-plugin-shared:classes UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-plugin-shared:jar UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-settings-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-gradle-plugin:expo-autolinking-settings-plugin:compileKotlin UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-settings-plugin:compileJava NO-SOURCE
+> Task :expo-gradle-plugin:expo-autolinking-settings-plugin:pluginDescriptors UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-settings-plugin:processResources UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-settings-plugin:classes UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-settings-plugin:jar UP-TO-DATE
+> Task :gradle-plugin:shared:compileKotlin UP-TO-DATE
+> Task :gradle-plugin:shared:compileJava NO-SOURCE
+> Task :gradle-plugin:shared:processResources NO-SOURCE
+> Task :gradle-plugin:shared:classes UP-TO-DATE
+> Task :gradle-plugin:shared:jar UP-TO-DATE
+> Task :gradle-plugin:settings-plugin:compileKotlin UP-TO-DATE
+> Task :gradle-plugin:settings-plugin:compileJava NO-SOURCE
+> Task :gradle-plugin:settings-plugin:pluginDescriptors UP-TO-DATE
+> Task :gradle-plugin:settings-plugin:processResources UP-TO-DATE
+> Task :gradle-plugin:settings-plugin:classes UP-TO-DATE
+> Task :gradle-plugin:settings-plugin:jar UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-plugin:react-native-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-plugin:react-native-gradle-plugin:compileKotlin UP-TO-DATE
+> Task :gradle-plugin:react-native-gradle-plugin:compileJava NO-SOURCE
+> Task :gradle-plugin:react-native-gradle-plugin:pluginDescriptors UP-TO-DATE
+> Task :gradle-plugin:react-native-gradle-plugin:processResources UP-TO-DATE
+> Task :gradle-plugin:react-native-gradle-plugin:classes UP-TO-DATE
+> Task :gradle-plugin:react-native-gradle-plugin:jar UP-TO-DATE
+> Task :expo-module-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-gradle-plugin:expo-autolinking-plugin:compileKotlin UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-plugin:compileJava NO-SOURCE
+> Task :expo-gradle-plugin:expo-autolinking-plugin:pluginDescriptors UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-plugin:processResources UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-plugin:classes UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-plugin:jar UP-TO-DATE
+> Task :expo-gradle-plugin:expo-max-sdk-override-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-gradle-plugin:expo-max-sdk-override-plugin:compileKotlin UP-TO-DATE
+> Task :expo-gradle-plugin:expo-max-sdk-override-plugin:compileJava NO-SOURCE
+> Task :expo-gradle-plugin:expo-max-sdk-override-plugin:pluginDescriptors UP-TO-DATE
+> Task :expo-gradle-plugin:expo-max-sdk-override-plugin:processResources UP-TO-DATE
+> Task :expo-gradle-plugin:expo-max-sdk-override-plugin:classes UP-TO-DATE
+> Task :expo-gradle-plugin:expo-max-sdk-override-plugin:jar UP-TO-DATE
+> Task :expo-module-gradle-plugin:compileKotlin UP-TO-DATE
+> Task :expo-module-gradle-plugin:compileJava NO-SOURCE
+> Task :expo-module-gradle-plugin:pluginDescriptors UP-TO-DATE
+> Task :expo-module-gradle-plugin:processResources UP-TO-DATE
+> Task :expo-module-gradle-plugin:classes UP-TO-DATE
+> Task :expo-module-gradle-plugin:jar UP-TO-DATE
+
+> Configure project :
+[ExpoRootProject] The Kotlin Gradle plugin used by this build is 2.2.10, but the version catalog declares 2.2.0. Using the plugin version.
+[ExpoRootProject] Using the following versions:
+  - buildTools:  37.0.0
+  - minSdk:      24
+  - compileSdk:  37
+  - targetSdk:   36
+  - ndk:         27.1.12297006
+  - kotlin:      2.2.10
+  - ksp:         2.2.10-2.0.2
+
+> Configure project :app
+WARNING: The option setting 'android.builtInKotlin=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+WARNING: The option setting 'android.newDsl=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+ ℹ️  Applying gradle plugin 'expo-max-sdk-override-plugin'
+  [expo-max-sdk-override-plugin] This plugin will find all permissions declared with `android:maxSdkVersion`. If there exists a declaration with the `android:maxSdkVersion` annotation and another one without, the plugin will remove the annotation from the final merged manifest. In order to see a log with the changes run a clean build of the app.
+WARNING: API 'applicationVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling applicationVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+WARNING: API 'testVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling testVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+WARNING: API 'unitTestVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling unitTestVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+
+> Configure project :expo
+WARNING: API 'libraryVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling libraryVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+
+Using expo modules
+  - expo-dom-webview (58.0.2)
+  - expo-log-box (58.0.16)
+  - expo-constants (58.0.16)
+
+> Configure project :expo-modules-core
+Linking react-native-worklets native libs into expo-modules-core build tasks
+task ':react-native-worklets:mergeDebugNativeLibs'
+task ':react-native-worklets:mergeReleaseNativeLibs'
+
+> Configure project :expo
+  - expo-modules-core (58.2.2)
+  - [📦] expo-ui (58.1.2)
+  - [📦] expo-asset (58.0.21)
+  - [📦] expo-device (58.0.5)
+  - [📦] expo-document-picker (58.0.5)
+  - [📦] expo-file-system (58.0.18)
+  - [📦] expo-font (58.0.12)
+  - [📦] expo-image (58.0.19)
+  - [📦] expo-keep-awake (58.0.4)
+  - [📦] expo-linking (58.0.17)
+  - [📦] expo-router (58.1.0)
+  - [📦] expo-secure-store (58.0.4)
+  - [📦] expo-sharing (58.0.24)
+  - [📦] expo-splash-screen (58.0.15)
+  - [📦] expo-status-bar (58.0.6)
+  - [📦] expo-system-ui (58.0.7)
+  - [📦] expo-web-browser (58.1.0)
+
+
+> Task :app:generateAutolinkingNewArchitectureFiles UP-TO-DATE
+> Task :app:generateAutolinkingPackageList UP-TO-DATE
+> Task :app:generateCodegenSchemaFromJavaScript SKIPPED
+> Task :app:generateCodegenArtifactsFromSchema SKIPPED
+> Task :app:generateReactNativeEntryPoint UP-TO-DATE
+> Task :expo:generateInlineModules
+> Task :expo:generatePackagesList UP-TO-DATE
+> Task :expo:preBuild
+> Task :expo-constants:preBuild UP-TO-DATE
+> Task :expo-dom-webview:preBuild UP-TO-DATE
+> Task :expo-log-box:preBuild UP-TO-DATE
+> Task :expo-modules-core:decompressPrebuiltNativeLibs UP-TO-DATE
+> Task :expo-modules-core:preBuild UP-TO-DATE
+> Task :react-native-gesture-handler:generateCodegenSchemaFromJavaScript UP-TO-DATE
+> Task :react-native-gesture-handler:generateCodegenArtifactsFromSchema UP-TO-DATE
+> Task :react-native-gesture-handler:preBuild UP-TO-DATE
+> Task :react-native-reanimated:assertMinimalReactNativeVersionTask
+> Task :react-native-reanimated:assertWorkletsVersionTask
+> Task :react-native-reanimated:generateCodegenSchemaFromJavaScript UP-TO-DATE
+> Task :react-native-reanimated:generateCodegenArtifactsFromSchema UP-TO-DATE
+> Task :react-native-reanimated:prepareReanimatedHeadersForPrefabs UP-TO-DATE
+> Task :react-native-reanimated:preBuild
+> Task :react-native-safe-area-context:generateCodegenSchemaFromJavaScript UP-TO-DATE
+> Task :react-native-safe-area-context:generateCodegenArtifactsFromSchema UP-TO-DATE
+> Task :react-native-safe-area-context:preBuild UP-TO-DATE
+> Task :react-native-screens:generateCodegenSchemaFromJavaScript UP-TO-DATE
+> Task :react-native-screens:generateCodegenArtifactsFromSchema UP-TO-DATE
+> Task :react-native-screens:preBuild UP-TO-DATE
+> Task :react-native-worklets:assertMinimalReactNativeVersionTask
+> Task :react-native-worklets:generateCodegenSchemaFromJavaScript UP-TO-DATE
+> Task :react-native-worklets:generateCodegenArtifactsFromSchema UP-TO-DATE
+> Task :react-native-worklets:prepareWorkletsHeadersForPrefabs UP-TO-DATE
+> Task :react-native-worklets:preBuild
+> Task :app:preBuild
+> Task :app:preReleaseBuild
+> Task :react-native-reanimated:preReleaseBuild
+> Task :react-native-worklets:preReleaseBuild
+> Task :react-native-worklets:configureCMakeRelWithDebInfo[arm64-v8a]
+> Task :react-native-worklets:buildCMakeRelWithDebInfo[arm64-v8a][worklets]
+C/C++: Hard link from '/workspace/work/gradle-cache/caches/9.4.1/transforms/99830a43772107665e63e09e536d7690/transformed/react-android-0.88.2-release/prefab/modules/reactnative/libs/android.arm64-v8a/libreactnative.so' to '/workspace/work/project/mobile/node_modules/react-native-worklets/android/build/intermediates/cxx/RelWithDebInfo/522qg1k6/obj/arm64-v8a/libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from '/workspace/work/gradle-cache/caches/9.4.1/transforms/99830a43772107665e63e09e536d7690/transformed/react-android-0.88.2-release/prefab/modules/reactnative/libs/android.arm64-v8a/libreactnative.so' to '/workspace/work/project/mobile/node_modules/react-native-worklets/android/build/intermediates/cxx/RelWithDebInfo/522qg1k6/obj/arm64-v8a/libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :react-native-worklets:externalNativeBuildRelease
+> Task :react-native-worklets:generateJsonModelRelease
+> Task :react-native-worklets:prefabReleaseConfigurePackage
+> Task :react-native-reanimated:configureCMakeRelWithDebInfo[arm64-v8a]
+> Task :react-native-reanimated:generateJsonModelRelease
+> Task :react-native-reanimated:prefabReleaseConfigurePackage
+> Task :app:configureCMakeRelWithDebInfo[arm64-v8a]
+> Task :react-native-worklets:prefabReleasePackage
+> Task :react-native-reanimated:buildCMakeRelWithDebInfo[arm64-v8a][reanimated]
+C/C++: Hard link from '/workspace/work/gradle-cache/caches/9.4.1/transforms/99830a43772107665e63e09e536d7690/transformed/react-android-0.88.2-release/prefab/modules/reactnative/libs/android.arm64-v8a/libreactnative.so' to '/workspace/work/project/mobile/node_modules/react-native-reanimated/android/build/intermediates/cxx/RelWithDebInfo/4b6yv1z6/obj/arm64-v8a/libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from '/workspace/work/gradle-cache/caches/9.4.1/transforms/99830a43772107665e63e09e536d7690/transformed/react-android-0.88.2-release/prefab/modules/reactnative/libs/android.arm64-v8a/libreactnative.so' to '/workspace/work/project/mobile/node_modules/react-native-reanimated/android/build/intermediates/cxx/RelWithDebInfo/4b6yv1z6/obj/arm64-v8a/libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :react-native-worklets:mergeReleaseJniLibFolders UP-TO-DATE
+> Task :react-native-worklets:mergeReleaseNativeLibs
+> Task :react-native-worklets:copyReleaseJniLibsProjectOnly
+> Task :react-native-reanimated:externalNativeBuildRelease
+> Task :react-native-reanimated:prefabReleasePackage
+> Task :app:buildCMakeRelWithDebInfo[arm64-v8a]
+C/C++: Hard link from '/workspace/work/gradle-cache/caches/9.4.1/transforms/99830a43772107665e63e09e536d7690/transformed/react-android-0.88.2-release/prefab/modules/reactnative/libs/android.arm64-v8a/libreactnative.so' to '/workspace/work/project/mobile/android/app/build/intermediates/cxx/RelWithDebInfo/20k5x4on/obj/arm64-v8a/libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from '/workspace/work/gradle-cache/caches/9.4.1/transforms/99830a43772107665e63e09e536d7690/transformed/react-android-0.88.2-release/prefab/modules/reactnative/libs/android.arm64-v8a/libreactnative.so' to '/workspace/work/project/mobile/android/app/build/intermediates/cxx/RelWithDebInfo/20k5x4on/obj/arm64-v8a/libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :app:mergeReleaseJniLibFolders UP-TO-DATE
+> Task :expo:preReleaseBuild
+> Task :expo:mergeReleaseJniLibFolders UP-TO-DATE
+> Task :expo:mergeReleaseNativeLibs NO-SOURCE
+> Task :expo:copyReleaseJniLibsProjectOnly UP-TO-DATE
+> Task :expo-constants:createReleaseExpoConfig
+> Task :expo-constants:preReleaseBuild
+> Task :expo-constants:mergeReleaseJniLibFolders UP-TO-DATE
+> Task :expo-constants:mergeReleaseNativeLibs NO-SOURCE
+> Task :expo-constants:copyReleaseJniLibsProjectOnly UP-TO-DATE
+> Task :expo-dom-webview:preReleaseBuild UP-TO-DATE
+> Task :expo-dom-webview:mergeReleaseJniLibFolders UP-TO-DATE
+> Task :expo-dom-webview:mergeReleaseNativeLibs NO-SOURCE
+> Task :expo-dom-webview:copyReleaseJniLibsProjectOnly UP-TO-DATE
+> Task :expo-log-box:preReleaseBuild UP-TO-DATE
+> Task :expo-log-box:mergeReleaseJniLibFolders UP-TO-DATE
+> Task :expo-log-box:mergeReleaseNativeLibs NO-SOURCE
+> Task :expo-log-box:copyReleaseJniLibsProjectOnly UP-TO-DATE
+> Task :expo-modules-core:preReleaseBuild UP-TO-DATE
+> Task :expo-modules-core:unpackExpoModulesV2Cpp UP-TO-DATE
+> Task :expo-modules-core:configureCMakeRelWithDebInfo[arm64-v8a]
+> Task :expo-modules-core:buildCMakeRelWithDebInfo[arm64-v8a]
+C/C++: Hard link from '/workspace/work/gradle-cache/caches/9.4.1/transforms/99830a43772107665e63e09e536d7690/transformed/react-android-0.88.2-release/prefab/modules/reactnative/libs/android.arm64-v8a/libreactnative.so' to '/workspace/work/project/mobile/node_modules/expo-modules-core/android/build/intermediates/cxx/RelWithDebInfo/m02q6x6i/obj/arm64-v8a/libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from '/workspace/work/gradle-cache/caches/9.4.1/transforms/99830a43772107665e63e09e536d7690/transformed/react-android-0.88.2-release/prefab/modules/reactnative/libs/android.arm64-v8a/libreactnative.so' to '/workspace/work/project/mobile/node_modules/expo-modules-core/android/build/intermediates/cxx/RelWithDebInfo/m02q6x6i/obj/arm64-v8a/libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :expo-modules-core:mergeReleaseJniLibFolders UP-TO-DATE
+> Task :expo-modules-core:mergeReleaseNativeLibs
+> Task :expo-modules-core:copyReleaseJniLibsProjectOnly
+> Task :react-native-gesture-handler:preReleaseBuild UP-TO-DATE
+> Task :react-native-gesture-handler:configureCMakeRelWithDebInfo[arm64-v8a]
+
+> Task :react-native-gesture-handler:buildCMakeRelWithDebInfo[arm64-v8a]
+C/C++: Hard link from '/workspace/work/gradle-cache/caches/9.4.1/transforms/99830a43772107665e63e09e536d7690/transformed/react-android-0.88.2-release/prefab/modules/reactnative/libs/android.arm64-v8a/libreactnative.so' to '/workspace/work/project/mobile/node_modules/react-native-gesture-handler/android/build/intermediates/cxx/RelWithDebInfo/30y6o2fo/obj/arm64-v8a/libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from '/workspace/work/gradle-cache/caches/9.4.1/transforms/99830a43772107665e63e09e536d7690/transformed/react-android-0.88.2-release/prefab/modules/reactnative/libs/android.arm64-v8a/libreactnative.so' to '/workspace/work/project/mobile/node_modules/react-native-gesture-handler/android/build/intermediates/cxx/RelWithDebInfo/30y6o2fo/obj/arm64-v8a/libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :react-native-gesture-handler:mergeReleaseJniLibFolders UP-TO-DATE
+> Task :react-native-gesture-handler:mergeReleaseNativeLibs
+> Task :react-native-gesture-handler:copyReleaseJniLibsProjectOnly
+> Task :react-native-reanimated:mergeReleaseJniLibFolders UP-TO-DATE
+> Task :react-native-reanimated:mergeReleaseNativeLibs
+> Task :react-native-reanimated:copyReleaseJniLibsProjectOnly
+> Task :react-native-safe-area-context:preReleaseBuild UP-TO-DATE
+> Task :react-native-safe-area-context:mergeReleaseJniLibFolders UP-TO-DATE
+> Task :react-native-safe-area-context:mergeReleaseNativeLibs NO-SOURCE
+> Task :react-native-safe-area-context:copyReleaseJniLibsProjectOnly UP-TO-DATE
+> Task :react-native-screens:preReleaseBuild UP-TO-DATE
+> Task :react-native-screens:configureCMakeRelWithDebInfo[arm64-v8a]
+
+> Task :react-native-screens:buildCMakeRelWithDebInfo[arm64-v8a]
+C/C++: Hard link from '/workspace/work/gradle-cache/caches/9.4.1/transforms/99830a43772107665e63e09e536d7690/transformed/react-android-0.88.2-release/prefab/modules/reactnative/libs/android.arm64-v8a/libreactnative.so' to '/workspace/work/project/mobile/node_modules/react-native-screens/android/build/intermediates/cxx/RelWithDebInfo/531x3j1l/obj/arm64-v8a/libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from '/workspace/work/gradle-cache/caches/9.4.1/transforms/99830a43772107665e63e09e536d7690/transformed/react-android-0.88.2-release/prefab/modules/reactnative/libs/android.arm64-v8a/libreactnative.so' to '/workspace/work/project/mobile/node_modules/react-native-screens/android/build/intermediates/cxx/RelWithDebInfo/531x3j1l/obj/arm64-v8a/libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :react-native-screens:mergeReleaseJniLibFolders UP-TO-DATE
+> Task :react-native-screens:mergeReleaseNativeLibs
+> Task :react-native-screens:copyReleaseJniLibsProjectOnly
+> Task :app:mergeReleaseNativeLibs
+> Task :app:stripReleaseDebugSymbols FAILED
+
+FAILURE: Build completed with 2 failures.
+
+1: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':app:stripReleaseDebugSymbols'.
+> A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsDelegate
+   > There were multiple failures while executing work items
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/armeabi-v7a
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/armeabi-v7a
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/armeabi-v7a
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/armeabi-v7a
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/armeabi-v7a
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/armeabi-v7a
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/armeabi-v7a
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/armeabi-v7a
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/armeabi-v7a
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/armeabi-v7a
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/armeabi-v7a
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/armeabi-v7a
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/armeabi-v7a
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/armeabi-v7a
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/armeabi-v7a
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/armeabi-v7a
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/armeabi-v7a
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86_64
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86_64
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86_64
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86_64
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86_64
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86_64
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86_64
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86_64
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86_64
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86_64
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86_64
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86_64
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86_64
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86_64
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86_64
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86_64
+      > A failure occurred while executing com.android.build.gradle.internal.tasks.StripDebugSymbolsRunnable
+         > Cannot create directory /workspace/work/project/mobile/android/app/build/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86_64
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+2: Task failed with an exception.
+-----------
+* What went wrong:
+java.lang.IllegalArgumentException: Could not create problems-report directory '/workspace/work/project/mobile/android/build/reports/problems'
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.4.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 13m 47s
+97 actionable tasks: 35 executed, 62 up-to-date

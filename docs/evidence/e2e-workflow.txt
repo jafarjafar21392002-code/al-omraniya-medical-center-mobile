@@ -1,0 +1,14 @@
+PASS | Wrong password shows an Arabic error and no session
+PASS | Each role sees its own dashboard and navigation
+PASS | Patient books the next free time of a doctor
+PASS | Doctor sees the request and accepts it
+PASS | Patient sees the confirmed status and message
+PASS | Patient reschedules; status returns to pending
+PASS | Doctor rejects the rescheduled request
+PASS | Patient sees the rejection and its explanation
+PASS | Patient receives notifications for each change
+PASS | Admin sees the same statuses and can filter them
+PASS | Admin accepts a pending booking of another doctor
+PASS | Admin user management and doctor schedule screens load
+PASS | No uncaught page errors
+13 passed, 0 failed

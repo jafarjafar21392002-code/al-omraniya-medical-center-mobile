@@ -1,0 +1,11 @@
+flowchart LR
+  subgraph PH["گوشی Android (APK نسخه نمایشی)"]
+    APP["اپلیکیشن العمرونیه"]
+  end
+  subgraph LAP["لپ‌تاپ ارائه‌دهنده (شبکه محلی)"]
+    API["Express API<br/>پورت 4000"]
+    PG[("PostgreSQL محلی<br/>داده‌های ساختگی")]
+  end
+  APP -- "Wi-Fi مشترک / http://IP-لپ‌تاپ:4000" --> API
+  API --> PG
+  NOTE["بدون استقرار عمومی<br/>بدون سرور اینترنتی"]

@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS centers(id serial PRIMARY KEY, name text NOT NULL UNIQUE);
+CREATE TABLE IF NOT EXISTS users(id serial PRIMARY KEY, center_id int NOT NULL REFERENCES centers, name text NOT NULL, email text NOT NULL UNIQUE, password_hash text NOT NULL, role text NOT NULL CHECK(role IN ('patient','doctor','admin')), specialty text, UNIQUE(center_id,id));
+CREATE TABLE IF NOT EXISTS slots(id serial PRIMARY KEY, center_id int NOT NULL, doctor_id int NOT NULL, starts_at timestamptz NOT NULL, FOREIGN KEY(center_id,doctor_id) REFERENCES users(center_id,id), UNIQUE(doctor_id,starts_at), UNIQUE(center_id,id));
+CREATE TABLE IF NOT EXISTS appointments(id serial PRIMARY KEY, center_id int NOT NULL, slot_id int NOT NULL, patient_id int NOT NULL, status text NOT NULL DEFAULT 'booked' CHECK(status IN ('booked','cancelled','completed')), FOREIGN KEY(center_id,slot_id) REFERENCES slots(center_id,id), FOREIGN KEY(center_id,patient_id) REFERENCES users(center_id,id), UNIQUE(center_id,id));
+CREATE UNIQUE INDEX IF NOT EXISTS one_booking ON appointments(slot_id) WHERE status <> 'cancelled';
+CREATE TABLE IF NOT EXISTS records(id serial PRIMARY KEY, center_id int NOT NULL, appointment_id int NOT NULL UNIQUE, notes text NOT NULL, created_at timestamptz DEFAULT now(), FOREIGN KEY(center_id,appointment_id) REFERENCES appointments(center_id,id));
+CREATE TABLE IF NOT EXISTS audit_logs(id serial PRIMARY KEY, center_id int NOT NULL REFERENCES centers, actor_id int NOT NULL REFERENCES users, action text NOT NULL, created_at timestamptz DEFAULT now());

@@ -1,0 +1,22 @@
+sequenceDiagram
+  autonumber
+  actor P as بیمار (Android)
+  participant API as Express API
+  participant DB as PostgreSQL
+  actor D as پزشک (Android)
+  P->>API: GET /slots?doctor=…
+  API->>DB: SELECT زمان‌های آزاد (بدون مرخصی و گذشته)
+  DB-->>API: فهرست زمان‌ها
+  API-->>P: زمان‌های قابل رزرو
+  P->>API: POST /appointments {slot_id}
+  API->>DB: BEGIN + قفل ردیف زمان + قفل مشورتی پزشک/بیمار
+  API->>DB: INSERT نوبت با وضعیت booked + اعلان + ممیزی
+  API->>DB: COMMIT
+  API-->>P: 201 نوبت ثبت شد
+  D->>API: GET /appointments
+  API-->>D: درخواست‌های در انتظار
+  D->>API: POST /appointments/:id/status {confirmed} یا /reject
+  API->>DB: UPDATE وضعیت + اعلان برای بیمار (در یک تراکنش)
+  API-->>D: 200
+  P->>API: GET /notifications
+  API-->>P: «نوبت شما تأیید/رد شد»

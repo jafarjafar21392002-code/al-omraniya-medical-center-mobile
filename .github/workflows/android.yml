@@ -1,0 +1,193 @@
+name: Android release build
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Publish a GitHub release with this tag (for example v4.2.0) after the build and emulator test pass. Leave empty for a test build.
+        required: false
+        default: ''
+  push:
+    branches: [main, develop, 'claude/**']
+    tags: ['v*']
+    paths: ['mobile/**', 'scripts/android-*.gradle', 'scripts/sign-apk.sh', 'scripts/verify-apk.py', 'scripts/emulator-smoke.sh', 'scripts/decode-keystore-secret.py', '.github/workflows/android.yml']
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      # The runner image already ships the Android SDK; android-actions/setup-android@v3
+      # fails there while installing the obsolete 'tools' package.
+      - name: Use the runner's Android SDK
+        run: |
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "$sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+      - run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "build-tools;36.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
+      # Checked before the long Gradle build so a bad secret fails in seconds.
+      - name: Check the release key secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.AMRONIYA_KEYSTORE_BASE64 }}
+          AMRONIYA_STORE_PASSWORD: ${{ secrets.AMRONIYA_STORE_PASSWORD }}
+          AMRONIYA_KEY_ALIAS: ${{ secrets.AMRONIYA_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KEYSTORE_BASE64:-}" ]; then echo "No release key secret"; exit 0; fi
+          umask 077
+          mkdir -p "$RUNNER_TEMP/keys"
+          python3 scripts/decode-keystore-secret.py "$RUNNER_TEMP/keys/release.p12"
+          alias=$(printf '%s' "$AMRONIYA_KEY_ALIAS" | tr -d ' \t\r\n')
+          keytool -list -storetype PKCS12 -keystore "$RUNNER_TEMP/keys/release.p12" -storepass:env AMRONIYA_STORE_PASSWORD -alias "$alias" > /dev/null 2>&1 || {
+            echo "::error::The keystore decoded but did not open with AMRONIYA_STORE_PASSWORD and alias '$alias' (check the password secret for extra spaces or line breaks)"; exit 1; }
+          echo "Keystore opens with the password and alias '$alias'"
+      - run: npm ci --prefix mobile
+      - run: npm run typecheck:mobile
+      - name: Generate the Android project
+        working-directory: mobile
+        run: npx expo prebuild --platform android --no-install
+      - name: Assemble standalone ARM64 without access to the release key
+        working-directory: mobile/android
+        env:
+          NODE_ENV: production
+          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+        run: >-
+          ./gradlew :app:assembleRelease --no-daemon --no-build-cache --max-workers=2
+          -PreactNativeArchitectures=arm64-v8a,x86_64 -Pandroid.enableMinifyInReleaseBuilds=false
+          -Pkotlin.compiler.execution.strategy=in-process
+          -I ../../scripts/android-architectures.gradle -I ../../scripts/android-low-memory.gradle
+      - run: python3 scripts/verify-apk.py mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk
+      # Signing: the original release key, when its repository secrets exist;
+      # otherwise a key generated for this build and labelled as an academic
+      # demo key. A demo-signed APK cannot update an app signed with the
+      # original key: uninstall the old app first.
+      - name: Sign the APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.AMRONIYA_KEYSTORE_BASE64 }}
+          AMRONIYA_STORE_PASSWORD: ${{ secrets.AMRONIYA_STORE_PASSWORD }}
+          AMRONIYA_KEY_ALIAS: ${{ secrets.AMRONIYA_KEY_ALIAS }}
+          RELEASE_TAG: ${{ inputs.release_tag || (contains(github.event.head_commit.message, '[release]') && 'commit') || '' }}
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./mobile/app.json').expo.version")
+          mkdir -p release
+          if [ -z "${KEYSTORE_BASE64:-}" ] && { [[ "$GITHUB_REF" == refs/tags/* ]] || [ -n "$RELEASE_TAG" ]; }; then
+            echo "::error::Release tags must be signed with the release key; add the AMRONIYA_* secrets"
+            exit 1
+          fi
+          if [ -n "${KEYSTORE_BASE64:-}" ]; then
+            echo "Signing with the release key from repository secrets"
+            # Decoded and checked by "Check the release key secrets".
+            test -s "$RUNNER_TEMP/keys/release.p12"
+            export AMRONIYA_KEY_ALIAS=$(printf '%s' "$AMRONIYA_KEY_ALIAS" | tr -d ' \t\r\n')
+            export AMRONIYA_KEYSTORE="$RUNNER_TEMP/keys/release.p12"
+            name="Al-Amroniya-$version.apk"
+          else
+            echo "No release key secret: signing with a one-off ACADEMIC DEMO key"
+            mkdir -p "$RUNNER_TEMP/keys"
+            export AMRONIYA_KEYSTORE="$RUNNER_TEMP/keys/demo.p12" AMRONIYA_KEY_ALIAS=academic-demo
+            export AMRONIYA_STORE_PASSWORD=$(openssl rand -hex 24)
+            keytool -genkeypair -storetype PKCS12 -keystore "$AMRONIYA_KEYSTORE" -alias "$AMRONIYA_KEY_ALIAS" \
+              -keyalg RSA -keysize 3072 -validity 3650 -storepass "$AMRONIYA_STORE_PASSWORD" -keypass "$AMRONIYA_STORE_PASSWORD" \
+              -dname "CN=Al Amroniya Academic Demo, O=University project, C=XX"
+            name="Al-Amroniya-$version-academic-demo.apk"
+          fi
+          bash scripts/sign-apk.sh mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk "release/$name"
+          rm -rf "$RUNNER_TEMP/keys"
+          # The release key from 4.2.0 onwards (docs/SIGNING.md). Every release must
+          # carry this certificate, or installed copies cannot be updated.
+          if [ -n "${KEYSTORE_BASE64:-}" ]; then
+            expected=7c1aa97960ea6c3849c08312df3e122a44998fe47853e499969a572da20a281e
+            actual=$("$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "release/$name" | grep -oiE 'certificate SHA-256 digest: [0-9a-f]{64}' | awk '{print $NF}' | sort -u)
+            echo "Signer certificate SHA-256: $actual"
+            [ "$actual" = "$expected" ] || { echo "::error::APK is not signed with the 4.2.0 release key"; exit 1; }
+          fi
+          sha256sum "release/$name" > "release/$name.sha256"
+      - name: Source archive
+        run: |
+          version=$(node -p "require('./mobile/app.json').expo.version")
+          git archive --format=zip --prefix="Al-Amroniya-$version-source/" -o "release/Al-Amroniya-$version-source.zip" HEAD
+          (cd release && sha256sum "Al-Amroniya-$version-source.zip" > "Al-Amroniya-$version-source.zip.sha256")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: release/
+          if-no-files-found: error
+          retention-days: 30
+  # Installs the signed APK on an Android emulator, launches it and checks that
+  # it starts without a crash. Runs for release tags and manual runs.
+  emulator:
+    needs: apk
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: release
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/emulator-smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-smoke
+          path: emulator/
+          if-no-files-found: warn
+  release:
+    needs: [apk, emulator]
+    # A release comes from a v* tag, a manual run with release_tag, or a pushed
+    # commit whose message contains [release] (the tag is v + app.json version).
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != '' || contains(github.event.head_commit.message, '[release]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: release
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '' }}
+        run: |
+          [ -n "$TAG" ] || TAG="v$(node -p "require('./mobile/app.json').expo.version")"
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Bad tag $TAG"; exit 1; }
+          ls -l release
+          cat release/*.sha256
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "Al Amroniya Medical Center $TAG (academic demo)" \
+              --notes "Academic demonstration build with fictional data. Signed with the release key introduced in 4.2.0 (certificate SHA-256 7c1aa97960ea6c3849c08312df3e122a44998fe47853e499969a572da20a281e, see docs/SIGNING.md): uninstall 4.0.0/4.1.0 first. The app needs the local backend (npm run demo); see README. Installed and launched on an Android 14 emulator in CI; not yet tested on a physical phone."
+          gh release upload "$TAG" release/* --clobber
